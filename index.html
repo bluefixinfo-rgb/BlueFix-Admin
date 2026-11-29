@@ -986,8 +986,6 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
 .ord-label{display:flex;align-items:center;gap:10px;margin:2px 4px 8px;font-size:11px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);}
 .ord-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.16),transparent);}
 #tab-orders .section-head-row{margin-bottom:12px;}
-#tab-orders .section-head-row h2{display:flex;align-items:center;gap:10px;}
-#tab-orders .section-head-row h2::before{content:"";width:9px;height:9px;border-radius:50%;background:#2fbf71;animation:bfLive 2s ease-out infinite;}
 @keyframes bfLive{0%{box-shadow:0 0 0 0 rgba(47,191,113,.6)}70%{box-shadow:0 0 0 9px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
 @keyframes bfRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes bfFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
@@ -1022,7 +1020,7 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
 #ordersList{padding-bottom:84px;}
 #ordersList .empty-state,#aiOrdersList .empty-state{border:1px dashed rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.025);padding:26px 18px;line-height:1.5;}
 #ordersList .empty-state::before,#aiOrdersList .empty-state::before{content:"🗂️";display:block;font-size:36px;margin-bottom:8px;animation:bfFloat 3s ease-in-out infinite;}
-@media(prefers-reduced-motion:reduce){#ownOrdersWrap > *,.seg-badge,.wc-shield,#tab-orders .section-head-row h2::before,.orders-toolbar .order-type-buttons .btn.active .ot-ico,#ordersList .empty-state::before,#aiOrdersList .empty-state::before,#wcResult > div{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){#ownOrdersWrap > *,.seg-badge,.wc-shield,.orders-toolbar .order-type-buttons .btn.active .ot-ico,#ordersList .empty-state::before,#aiOrdersList .empty-state::before,#wcResult > div{animation:none!important;}}
 
 /* v6: Tab-Leiste – wie vorher zum Wischen, aber sauber sortiert */
 .tabs{display:flex;flex-wrap:nowrap;gap:8px;padding:10px 16px 12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding:0 16px;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;}
