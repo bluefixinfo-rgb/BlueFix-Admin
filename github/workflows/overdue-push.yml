@@ -1,0 +1,24 @@
+name: Erinnerungen – Push
+
+on:
+  schedule:
+    - cron: '0 7 * * *'   # täglich 07:00 UTC (08:00/09:00 Schweizer Zeit)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Nur testen, nichts senden (true/false)'
+        default: 'true'
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save firebase@10.14.1
+      - run: node scripts/overdue-push.mjs
+        env:
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
