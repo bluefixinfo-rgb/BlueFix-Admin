@@ -1107,7 +1107,19 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
 .inv-b-paid .inv-b-ico{background:rgba(47,191,113,0.16);}
 .inv-steps{display:flex; gap:4px; flex:none;}
 .inv-steps i{width:14px; height:5px; border-radius:3px; background:rgba(255,255,255,0.14);}
-.inv-steps i.on{background:#ff9a9a;}
+.inv-steps i.on{background:currentColor;}
+.inv-banner{flex-wrap:wrap;}
+.inv-b-foot{flex-basis:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-left:46px;}
+.inv-b-foot small{font-size:11.5px; color:var(--muted);}
+.inv-b-info{background:rgba(74,156,255,0.09); border-color:rgba(74,156,255,0.32); color:var(--blue-light);}
+.inv-b-info .inv-b-ico{background:rgba(74,156,255,0.16);}
+.inv-chip.bad{background:rgba(227,72,72,0.16); color:#ff9a9a;}
+.card-more > .ord-grid{margin:0 0 14px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,0.03);}
+.card-more > .status-select{margin-top:2px;}
+.card-more > .inv-paid{margin-top:12px;}
+.order-pdf-bottom{display:grid !important; grid-template-columns:1fr 1fr; gap:8px;}
+.order-pdf-bottom .btn{min-width:0 !important; padding:10px 6px; font-size:12.5px; line-height:1.25;}
+.termin-card .inv-paid{margin-top:0;}
 .inv-chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px;}
 .inv-chip{display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(138,153,184,0.15); color:var(--muted);}
 .inv-chip svg{width:14px; height:14px;}
@@ -3941,8 +3953,14 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
   function dm(t){return new Date(t).toLocaleDateString('de-CH',{day:'2-digit',month:'2-digit'});}
   function chip(html,cls,title){return '<span class="inv-chip'+(cls?' '+cls:'')+'"'+(title?' title="'+esc(title)+'"':'')+'>'+html+'</span>';}
   function row(k,v){return '<div><span>'+k+'</span><span>'+v+'</span></div>';}
+  function mk(cls,ico,title,sub,st){
+    var foot='';
+    if(st){var bars='';for(var q=1;q<=st.total;q++)bars+='<i'+(q<=st.on?' class="on"':'')+'></i>';
+      foot='<div class="inv-b-foot" title="'+esc(st.title||'')+'"><div class="inv-steps">'+bars+'</div><small>'+esc(st.cap)+'</small></div>';}
+    return '<div class="inv-banner inv-b-'+cls+'"><span class="inv-b-ico">'+ico+'</span><div class="inv-b-txt"><strong>'+esc(title)+'</strong>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>'+foot+'</div>';
+  }
   function banner(a){
-    var due=a.faelligBis||((a.createdAt||Date.now())+INVOICE_OVERDUE_DAYS*864e5),cls,ico,title,sub,steps='';
+    var due=a.faelligBis||((a.createdAt||Date.now())+INVOICE_OVERDUE_DAYS*864e5),cls,ico,title,sub,st=null;
     if(a.bezahlt){
       cls='paid';ico=I.check;title='Bezahlt';
       sub=a.autoBezahlt?'Vom Kunden bestätigt – Eingang prüfen':(a.paidAt?'Am '+dm(a.paidAt):'');
@@ -3950,11 +3968,11 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
       cls='over';ico=I.alert;title='Überfällig';
       sub='Seit '+invoiceAgeDays(a)+' Tagen offen · fällig war '+dm(due);
       var lvl=Math.min(3,Math.max.apply(null,[0].concat((a.mahnungen||[]).map(function(t){return t.stufe;}))));
-      steps='<div class="inv-steps" title="Mahnstufe: Erinnerung, 1. Mahnung, Letzte Mahnung">'+[1,2,3].map(function(n){return '<i'+(n<=lvl?' class="on"':'')+'></i>';}).join('')+'</div>';
+      st={on:lvl,total:3,cap:'Mahnstufe '+lvl+'/3',title:'Erinnerung, 1. Mahnung, Letzte Mahnung'};
     }else{
       cls='open';ico=I.clock;title='Offen';sub='Fällig am '+dm(due);
     }
-    return '<div class="inv-banner inv-b-'+cls+'"><span class="inv-b-ico">'+ico+'</span><div class="inv-b-txt"><strong>'+title+'</strong>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>'+steps+'</div>';
+    return mk(cls,ico,title,sub,st);
   }
   window.invCardBody=function(a){
     var n=invMailCount(a),m=a.mailGesendet,ml=mahnLast(a),id=a.id;
@@ -3978,6 +3996,64 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     var ext=(isOverdue(a)&&currentUser()==='jerome')
       ?'<button class="btn btn-ghost btn-sm inv-extend" data-extend-inv="'+id+'">'+I.clock+'Nicht überfällig setzen (+'+INVOICE_OVERDUE_DAYS+' Tage)</button>':'';
     return banner(a)+'<div class="inv-chips">'+chips+'</div><div class="inv-meta">'+rows+'</div>'+paid+tools+mahn+ext;
+  };
+
+  /* ---- gleiches Design fuer Kunden-/Team-Auftrag und Termin ---- */
+  var origR=window.renderOrderCardsInto;
+  function ordDecorate(card,s,all){
+    var more=card&&card.querySelector('.card-more');
+    if(!more||card.dataset.dec)return;card.dataset.dec='1';
+    var k=s.typ==='kunde',open=k?!s.signedFile:s.status!=='erledigt',cls,ico,title,sub,st=null;
+    var sl=STATUS_LABELS[s.status]||'';
+    if(!open){cls='paid';ico=I.check;title=k?'Abgeschlossen':'Erledigt';sub=k?'Unterschriebene Datei gespeichert':'Team-Auftrag erledigt';}
+    else if(s.dringend){cls='over';ico=I.alert;title='Dringend';sub=k?'Unterschriebene Datei fehlt noch':sl;}
+    else if(bfWaiting(s,all)){cls='open';ico=I.clock;title='Warte auf Teile';sub=k?'Teile für diesen Kunden sind bestellt':sl;}
+    else{cls='info';ico=I.clock;title=k?'Offen':(sl||'Offen');sub=k?'Unterschriebene Datei fehlt noch':'Zugewiesen an '+(s.assigned||'–');}
+    if(!k){var keys=Object.keys(STATUS_LABELS),ix=Math.max(0,keys.indexOf(s.status));
+      st={on:ix+1,total:keys.length,cap:'Status '+(ix+1)+'/'+keys.length,title:keys.map(function(x){return STATUS_LABELS[x];}).join(', ')};}
+    var chips='';
+    if(!k&&s.assigned)chips+=chip('Zugewiesen: '+esc(s.assigned),'');
+    if(s.partner)chips+=chip('📣 '+esc(s.partner),'');
+    if(s.rabattCode||s.kombiRabatt)chips+=chip('🏷️ Rabatt','good');
+    more.querySelectorAll(':scope > .badge').forEach(function(x){x.remove();});
+    var eb=more.querySelector('[data-edit-team]');
+    if(eb){eb.removeAttribute('style');eb.className='btn btn-ghost inv-paid';eb.textContent='✏️ Bearbeiten';more.appendChild(eb);}
+    var grid=more.querySelector('.card-grid');
+    var html=mk(cls,ico,title,sub,st)+(chips?'<div class="inv-chips">'+chips+'</div>':'');
+    if(grid){grid.classList.add('ord-grid');grid.insertAdjacentHTML('beforebegin',html);}else more.insertAdjacentHTML('afterbegin',html);
+  }
+  window.renderOrderCardsInto=function(n,list){
+    origR(n,list);
+    try{var cards=Array.prototype.slice.call(n.children).slice(-list.length),all=load(ORDERS_KEY,[]);
+      list.forEach(function(s,i){ordDecorate(cards[i],s,all);});}catch(e){console.warn('Karten-Design:',e);}
+  };
+  var origT=window.renderTermine;
+  function terDecorate(c,r){
+    if(!r||c.dataset.dec)return;c.dataset.dec='1';
+    var now=new Date(),today=ymd(now),hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),cls,ico,title,sub='';
+    var tl=TERMIN_TYPEN[r.typ]||TERMIN_TYPEN.sonstiges;
+    if(r.erledigt){cls='paid';ico=I.check;title='Erledigt';}
+    else if(r.datum<today){cls='over';ico=I.alert;title='Nicht erledigt';sub='Termin war am '+dm(parseYmd(r.datum).getTime());}
+    else if(r.datum===today){
+      if(r.von&&r.von<hm){cls='over';ico=I.alert;title='Zeit ist vorbei';sub='Geplant um '+r.von+' Uhr';}
+      else{cls='open';ico=I.clock;title='Heute';sub=r.von?'Um '+r.von+' Uhr':'Ganztägig';}
+    }else{cls='info';ico=I.clock;title='Geplant';sub='Am '+dm(parseYmd(r.datum).getTime())+(r.von?' um '+r.von+' Uhr':'');}
+    var chips=chip(esc(tl.l),'')+(TERMIN_WER[r.wer]?chip('Wer: '+esc(TERMIN_WER[r.wer]),''):'')+(r.kunde?chip(esc(r.kunde),''):'');
+    var top=c.querySelector('.card-top');
+    if(top)top.insertAdjacentHTML('afterend',mk(cls,ico,title,sub,null)+'<div class="inv-chips">'+chips+'</div>');
+    var acts=c.querySelector('.modal-actions'),dn=c.querySelector('[data-tm-done]'),ed=c.querySelector('[data-tm-edit]');
+    if(acts&&dn&&ed){
+      acts.removeAttribute('style');acts.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:14px;';
+      dn.removeAttribute('style');dn.className='btn '+(r.erledigt?'btn-ghost':'btn-primary')+' inv-paid';
+      dn.innerHTML=r.erledigt?'Wieder öffnen':I.check+'Erledigt';
+      ed.removeAttribute('style');ed.className='btn btn-ghost inv-paid';ed.textContent='Bearbeiten';
+    }
+  }
+  window.renderTermine=function(){
+    origT.apply(this,arguments);
+    try{var d=document.getElementById('calList');if(!d)return;
+      var cs=d.querySelectorAll('.termin-card');if(!cs.length)return;
+      var list=termineOn(calSel);cs.forEach(function(c,i){terDecorate(c,list[i]);});}catch(e){console.warn('Termin-Design:',e);}
   };
   document.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('[data-extend-inv]');
