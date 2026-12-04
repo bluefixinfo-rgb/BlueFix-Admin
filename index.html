@@ -1090,6 +1090,37 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
 .fp-scroll.zoom .fp-sheet{width:190%;max-width:none;margin-left:0;}
 .fp-page{display:block;width:100%;height:auto;background:#fff;border-radius:10px;box-shadow:0 22px 50px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07);}
 .fp-load{color:var(--muted);text-align:center;padding:70px 0;font-size:14px;}
+
+/* ---------------- Rechnungskarte: neue Ordnung ---------------- */
+.inv-amt{color:var(--white); font-weight:700;}
+.inv-banner{display:flex; align-items:center; gap:12px; padding:12px 14px; margin:0 0 10px; border-radius:14px; border:1px solid transparent;}
+.inv-b-ico{width:34px; height:34px; flex:none; border-radius:10px; display:flex; align-items:center; justify-content:center;}
+.inv-banner svg,.inv-chip svg,.inv-tool svg,.inv-paid svg,.inv-mahn svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none;}
+.inv-b-txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; line-height:1.25;}
+.inv-b-txt strong{font-size:14.5px; font-weight:700;}
+.inv-b-txt span{font-size:12.5px; color:var(--muted);}
+.inv-b-over{background:rgba(227,72,72,0.10); border-color:rgba(227,72,72,0.38); color:#ff9a9a;}
+.inv-b-over .inv-b-ico{background:rgba(227,72,72,0.18);}
+.inv-b-open{background:rgba(245,166,35,0.09); border-color:rgba(245,166,35,0.32); color:var(--warn);}
+.inv-b-open .inv-b-ico{background:rgba(245,166,35,0.16);}
+.inv-b-paid{background:rgba(47,191,113,0.09); border-color:rgba(47,191,113,0.32); color:var(--good);}
+.inv-b-paid .inv-b-ico{background:rgba(47,191,113,0.16);}
+.inv-steps{display:flex; gap:4px; flex:none;}
+.inv-steps i{width:14px; height:5px; border-radius:3px; background:rgba(255,255,255,0.14);}
+.inv-steps i.on{background:#ff9a9a;}
+.inv-chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px;}
+.inv-chip{display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(138,153,184,0.15); color:var(--muted);}
+.inv-chip svg{width:14px; height:14px;}
+.inv-chip.good{background:rgba(47,191,113,0.15); color:var(--good);}
+.inv-chip.warn{background:rgba(245,166,35,0.16); color:#ffcf7a;}
+.inv-meta{margin:0 0 14px; border-top:1px solid var(--line);}
+.inv-meta > div{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
+.inv-meta > div > span:first-child{color:var(--muted);}
+.inv-meta > div > span:last-child{color:var(--white); text-align:right;}
+.inv-paid{display:flex; align-items:center; justify-content:center; gap:8px; width:100%;}
+.inv-tools{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px;}
+.inv-tool{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:10px 6px; border-radius:12px; font-size:12px; font-weight:600; line-height:1.2; text-align:center;}
+.inv-mahn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-top:8px;}
 </style>
 </head>
 <body>
@@ -2117,7 +2148,7 @@ BlueFix`;logActivity("\u{1F517}","den "+(s?"\xDCberweisungs":"Twint-Zahlungs")+"
       <div class="card-top">
         <div>
           <p class="card-title"><button type="button" class="cust-link" data-cust="${esc(a.kunde)}">${esc(a.kunde)}</button>${a.bezahlt?"":'<span class="order-live-dot" title="Rechnung offen"></span>'}</p>
-          <p class="card-sub">${a.beschreibung?linkify(a.beschreibung):PAY_LABELS[a.zahlungsart]} \xB7 CHF ${a.betrag.toFixed(2)}</p>
+          <p class="card-sub"><strong class="inv-amt">CHF ${a.betrag.toFixed(2)}</strong> \xB7 ${a.beschreibung?linkify(a.beschreibung):PAY_LABELS[a.zahlungsart]}</p>
         </div>
         <div class="card-actions">
           <button class="icon-btn-sm" data-del-inv="${a.id}" title="L\xF6schen">
@@ -2125,24 +2156,7 @@ BlueFix`;logActivity("\u{1F517}","den "+(s?"\xDCberweisungs":"Twint-Zahlungs")+"
           </button>
         </div>
       </div>
-      ${invoiceBadgeHtml(a)}${mahnBadgeHtml(a)}${a.bezahlt&&a.autoBezahlt?'<span class="badge badge-nicht" style="margin-left:6px;">Vom Kunden best\xE4tigt \u2013 Eingang pr\xFCfen</span>':""}
-      <span class="badge badge-nicht" style="margin-left:6px;">${PAY_LABELS[a.zahlungsart]}</span>${invMailBadgeHtml(a)}
-      <div class="card-grid">
-        <div><div class="k">Erstellt</div><div class="v">${fmtTime(a.createdAt)}</div></div>
-        <div><div class="k">Von</div><div class="v">${USERS[a.createdBy]?USERS[a.createdBy].displayName:""}</div></div>
-        ${a.mailGesendet?`<div><div class="k">E-Mail gesendet</div><div class="v">${invMailCount(a)}\xD7 \xB7 zuletzt ${fmtTime(a.mailGesendet.at)}</div></div>`:""}
-        ${mahnLast(a)?`<div><div class="k">Letzte Mahnung</div><div class="v">${esc(MAHN_STUFEN[mahnLast(a).stufe].label)} \xB7 ${fmtTime(mahnLast(a).ts)}</div></div>`:""}
-      </div>
-      <div class="modal-actions" style="margin-top:14px;">
-        <button class="btn btn-ghost btn-sm" data-view-inv="${a.id}" style="flex:1;">Details / QR</button>
-        ${a.bezahlt?`<button class="btn btn-ghost btn-sm" data-unpaid-inv="${a.id}" style="flex:1;">R\xFCckg\xE4ngig</button>`:`<button class="btn btn-primary btn-sm" data-paid-inv="${a.id}" style="flex:1;">Als bezahlt markieren</button>`}
-      </div>
-      <div class="modal-actions" style="margin-top:8px;">
-        <button class="btn btn-ghost btn-sm" data-pdf-inv="${a.id}" style="flex:1;">\u{1F4C4} Rechnung (PDF)</button>
-        <button class="btn btn-primary btn-sm" data-send-inv="${a.id}" style="flex:1;">✉️ Per E-Mail senden</button>
-      </div>
-      
-      ${isOverdue(a)?`<button class="btn btn-danger btn-sm" data-mahn-inv="${a.id}" style="width:100%;margin-top:8px;">\u{1F4E8} ${mahnCount(a)?"N\xE4chste Mahnung senden":"Zahlungserinnerung senden"}</button>`:""}
+      ${invCardBody(a)}
     `;{const d=c.querySelector(".card-top");if(d){const o=document.createElement("div");for(o.className="card-more";d.nextSibling;)o.appendChild(d.nextSibling);c.appendChild(o),d.dataset.toggle=a.id;const u=d.querySelector(".card-actions");if(u){const r=document.createElement("span");r.className="card-chev",r.textContent="\u25BE",u.prepend(r)}expandedInvoices.has(a.id)||c.classList.add("collapsed")}}n.appendChild(c)}),invUpdateToggleAll(l),n.querySelectorAll("[data-pay-link]").forEach(a=>a.addEventListener("click",()=>invSendPayLink(a.dataset.payLink)));try{syncPayWatchers()}catch{}n.querySelectorAll("[data-del-inv]").forEach(a=>a.addEventListener("click",()=>{showConfirm("Diese Rechnung wirklich l\xF6schen?",()=>{{const c=load(INVOICES_KEY,[]).find(d=>d.id===a.dataset.delInv);c&&logActivity("\u{1F5D1}\uFE0F","die Rechnung von "+c.kunde+" (CHF "+c.betrag.toFixed(2)+") gel\xF6scht")}bfDelSave(INVOICES_KEY,load(INVOICES_KEY,[]).filter(c=>c.id!==a.dataset.delInv)),renderInvoices()})})),n.querySelectorAll("[data-paid-inv]").forEach(a=>a.addEventListener("click",()=>{const c=load(INVOICES_KEY,[]),d=c.find(o=>o.id===a.dataset.paidInv);d&&(d.bezahlt=!0,d.paidAt=Date.now(),delete d.autoBezahlt,save(INVOICES_KEY,c),logInvoiceState(d,!0),renderInvoices())})),n.querySelectorAll("[data-unpaid-inv]").forEach(a=>a.addEventListener("click",()=>{const c=load(INVOICES_KEY,[]),d=c.find(o=>o.id===a.dataset.unpaidInv);d&&(d.bezahlt=!1,delete d.paidAt,delete d.autoBezahlt,invResetPayConfirm(d),save(INVOICES_KEY,c),logInvoiceState(d,!1),renderInvoices())})),n.querySelectorAll("[data-view-inv]").forEach(a=>a.addEventListener("click",()=>{const c=load(INVOICES_KEY,[]).find(d=>d.id===a.dataset.viewInv);c&&showInvoiceDetail(c)})),n.querySelectorAll("[data-pdf-inv]").forEach(a=>a.addEventListener("click",()=>invoiceOpenPdf(a.dataset.pdfInv))),n.querySelectorAll("[data-send-inv]").forEach(a=>a.addEventListener("click",()=>invoiceSharePdf(a.dataset.sendInv))),n.querySelectorAll("[data-mahn-inv]").forEach(a=>a.addEventListener("click",()=>openMahnModal(a.dataset.mahnInv)))}function buildSwissQRPayload(e,n){return["SPC","0200","1",BANK_INFO.ibanRaw,"S",BANK_INFO.name,BANK_INFO.strasse,BANK_INFO.hausnr,BANK_INFO.plz,BANK_INFO.ort,"CH","","","","","","","",e.toFixed(2),"CHF","","","","","","","","NON","",(n||"").slice(0,140),"EPD"].join(`\r
 `)}function showInvoiceDetail(e){const n=document.getElementById("invoiceDetailContent");let t=`<div class="card-grid" style="margin-bottom:6px;">
     <div><div class="k">Kunde</div><div class="v">${e.kunde}</div></div>
@@ -3907,6 +3921,75 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     var all={savedAt:new Date().toISOString(),by:currentUser()};
     BF_MERGE_KEYS.forEach(function(k){all[k]=load(k,[])});
     var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:"application/json"}));a.download="bluefix-backup-"+bfDay(Date.now())+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  });
+})();
+</script>
+<script>
+/* Rechnungskarte: Status-Banner, Chips, Meta-Liste, Aktionen */
+(function(){
+  var I={
+    alert:'<svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
+    check:'<svg viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><polyline points="22 4 12 14 9 11"/></svg>',
+    mail:'<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>',
+    qr:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></svg>',
+    pdf:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    send:'<svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'
+  };
+  /* Verlängerte Frist (nur Jerome setzt sie) überschreibt die 7 Tage */
+  window.isOverdue=function(e){return !e.bezahlt&&Date.now()>(e.faelligBis||((e.createdAt||Date.now())+INVOICE_OVERDUE_DAYS*864e5));};
+  function dm(t){return new Date(t).toLocaleDateString('de-CH',{day:'2-digit',month:'2-digit'});}
+  function chip(html,cls,title){return '<span class="inv-chip'+(cls?' '+cls:'')+'"'+(title?' title="'+esc(title)+'"':'')+'>'+html+'</span>';}
+  function row(k,v){return '<div><span>'+k+'</span><span>'+v+'</span></div>';}
+  function banner(a){
+    var due=a.faelligBis||((a.createdAt||Date.now())+INVOICE_OVERDUE_DAYS*864e5),cls,ico,title,sub,steps='';
+    if(a.bezahlt){
+      cls='paid';ico=I.check;title='Bezahlt';
+      sub=a.autoBezahlt?'Vom Kunden bestätigt – Eingang prüfen':(a.paidAt?'Am '+dm(a.paidAt):'');
+    }else if(isOverdue(a)){
+      cls='over';ico=I.alert;title='Überfällig';
+      sub='Seit '+invoiceAgeDays(a)+' Tagen offen · fällig war '+dm(due);
+      var lvl=Math.min(3,Math.max.apply(null,[0].concat((a.mahnungen||[]).map(function(t){return t.stufe;}))));
+      steps='<div class="inv-steps" title="Mahnstufe: Erinnerung, 1. Mahnung, Letzte Mahnung">'+[1,2,3].map(function(n){return '<i'+(n<=lvl?' class="on"':'')+'></i>';}).join('')+'</div>';
+    }else{
+      cls='open';ico=I.clock;title='Offen';sub='Fällig am '+dm(due);
+    }
+    return '<div class="inv-banner inv-b-'+cls+'"><span class="inv-b-ico">'+ico+'</span><div class="inv-b-txt"><strong>'+title+'</strong>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>'+steps+'</div>';
+  }
+  window.invCardBody=function(a){
+    var n=invMailCount(a),m=a.mailGesendet,ml=mahnLast(a),id=a.id;
+    var who=m&&m.von&&USERS[m.von]?USERS[m.von].displayName:'';
+    var chips=chip(PAY_LABELS[a.zahlungsart]||'–','')
+      +(n?chip(I.mail+n+'× gesendet','good','Zuletzt: '+fmtTime(m.at)+(who?' · '+who:'')):chip(I.mail+'Noch nicht gesendet',''))
+      +(ml&&!a.bezahlt?chip(esc((MAHN_STUFEN[ml.stufe]||{}).label||'Gemahnt'),'warn','Gemahnt: '+fmtTime(ml.ts)):'');
+    var rows=row('Erstellt',fmtTime(a.createdAt))
+      +row('Von',USERS[a.createdBy]?USERS[a.createdBy].displayName:'–')
+      +(m?row('Zuletzt gesendet',fmtTime(m.at)):'')
+      +(ml?row('Letzte Mahnung',esc((MAHN_STUFEN[ml.stufe]||{}).label||'Gemahnt')+' · '+fmtTime(ml.ts)):'');
+    var paid=a.bezahlt
+      ?'<button class="btn btn-ghost btn-sm inv-paid" data-unpaid-inv="'+id+'">Rückgängig</button>'
+      :'<button class="btn btn-primary inv-paid" data-paid-inv="'+id+'">'+I.check+'Als bezahlt markieren</button>';
+    var tools='<div class="inv-tools">'
+      +'<button class="btn btn-ghost inv-tool" data-view-inv="'+id+'">'+I.qr+'Details / QR</button>'
+      +'<button class="btn btn-ghost inv-tool" data-pdf-inv="'+id+'">'+I.pdf+'PDF</button>'
+      +'<button class="btn btn-ghost inv-tool" data-send-inv="'+id+'">'+I.mail+'E-Mail senden</button></div>';
+    var mahn=isOverdue(a)
+      ?'<button class="btn btn-danger inv-mahn" data-mahn-inv="'+id+'">'+I.send+((MAHN_STUFEN[mahnNextStufe(a)]||{}).label||'Zahlungserinnerung')+' senden</button>':'';
+    var ext=(isOverdue(a)&&currentUser()==='jerome')
+      ?'<button class="btn btn-ghost btn-sm inv-extend" data-extend-inv="'+id+'">'+I.clock+'Nicht überfällig setzen (+'+INVOICE_OVERDUE_DAYS+' Tage)</button>':'';
+    return banner(a)+'<div class="inv-chips">'+chips+'</div><div class="inv-meta">'+rows+'</div>'+paid+tools+mahn+ext;
+  };
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-extend-inv]');
+    if(!b||currentUser()!=='jerome')return;
+    var id=b.dataset.extendInv;
+    showConfirm('Rechnung nicht mehr als überfällig anzeigen? Die Frist wird ab heute um '+INVOICE_OVERDUE_DAYS+' Tage verlängert.',function(){
+      var all=load(INVOICES_KEY,[]),inv=all.find(function(x){return x.id===id;});
+      if(!inv)return;
+      inv.faelligBis=Date.now()+INVOICE_OVERDUE_DAYS*864e5;
+      save(INVOICES_KEY,all);
+      renderInvoices();
+    },{title:'Frist verlängern',ok:'Verlängern'});
   });
 })();
 </script>
