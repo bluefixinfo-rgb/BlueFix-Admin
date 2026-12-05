@@ -141,7 +141,7 @@ function smtpSend({ user, pass, to, message }) {
 
 
 const COL = "bluefix_status";
-const COOLDOWN_MS = 15 * 1000;
+const COOLDOWN_MS = 20 * 1000;
 const MAX_PDF_BYTES = 3 * 1024 * 1024;
 const KINDS = { rechnung: "docMailRechnungAt", garantie: "docMailGarantieAt" };
 
