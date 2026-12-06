@@ -1081,6 +1081,23 @@ body:not([data-bf-user="jerome"]) #tab-bestellseiten #bsAdd,body:not([data-bf-us
 .bs-auth button{flex:1;padding:9px 8px;border-radius:9px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s var(--ease-glass);}
 .bs-auth button.active{color:#fff;background:linear-gradient(135deg,var(--blue-light),var(--blue));box-shadow:var(--glow-sm),inset 0 1px 0 rgba(255,255,255,.45);}
 .bs-code{color:var(--blue-light);}
+.bs-search{padding:16px;margin-bottom:14px;}
+.bs-s-title{font-family:var(--serif);font-size:16px;font-weight:600;margin-bottom:12px;}
+.bs-s-info{font-size:12.5px;color:var(--muted);margin:-4px 0 10px;line-height:1.45;}
+.bs-s-info b{color:var(--white);font-weight:600;}
+.bs-s-var{margin-bottom:10px;}
+.bs-s-var .bs-s-vl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:0 0 6px;}
+.bs-s-q{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--bg-panel-2);border:1px solid var(--glass-border-soft);margin-bottom:6px;}
+.bs-s-q span{flex:1;min-width:0;font-size:13.5px;user-select:text;-webkit-user-select:text;word-break:break-word;}
+.bs-s-hint{font-size:12px;color:var(--muted);margin:2px 0 8px;line-height:1.4;}
+.bs-sr{display:flex;align-items:center;gap:8px;padding:9px 12px;margin-top:8px;border-radius:12px;background:var(--bg-panel-2);border:1px solid var(--glass-border-soft);}
+.bs-sr.best{border-color:rgba(47,191,113,.7);box-shadow:0 0 0 1px rgba(47,191,113,.25);}
+.bs-sr-name{flex:1;min-width:0;}
+.bs-sr-name b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bs-sr-name small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bs-sr.best .bs-sr-name small{color:var(--good);font-weight:600;}
+.bs-sr input{flex:none;width:82px;padding:8px 8px;border-radius:10px;border:1px solid var(--glass-border-soft);background:rgba(255,255,255,.05);color:var(--white);font-size:14px;text-align:right;}
+.bs-sr input:focus{outline:none;border-color:var(--blue-light);}
 </style>
 <style id="lcStyle">
 /* ===== Kunden-Chats (Live-Chat von der Website) ===== */
@@ -1433,6 +1450,13 @@ body:not([data-bf-user="jerome"]) #tab-bestellseiten #bsAdd,body:not([data-bf-us
       <div><h2>Bestellseiten</h2><div style="color:var(--muted);font-size:12px;margin-top:2px;">Lieferanten &amp; Shops mit Zugangsdaten</div></div>
       <button type="button" class="btn btn-primary btn-sm" id="bsAdd" style="width:auto;">＋ Hinzufügen</button>
     </div>
+    <div class="card bs-search" id="bsSearch">
+      <div class="bs-s-title">🔎 Teil suchen</div>
+      <div class="field" style="margin-bottom:10px;"><label>Modell + Teil</label><input type="text" id="bsQ" list="custModelList" placeholder="z.B. iPhone 14 Pro Display Premium" autocomplete="off" autocapitalize="off" autocorrect="off"></div>
+      <div class="bs-s-info" id="bsQInfo"></div>
+      <div class="bs-s-var" id="bsQVar"></div>
+      <div id="bsQRes"></div>
+    </div>
     <div id="bsList"></div>
   </div>
 
@@ -1738,6 +1762,7 @@ body:not([data-bf-user="jerome"]) #tab-bestellseiten #bsAdd,body:not([data-bf-us
     <input type="hidden" id="bsEditId" value="">
     <div class="field"><label>Name</label><input type="text" id="bsName" placeholder="z.B. repairparts.ch" autocomplete="off"></div>
     <div class="field"><label>Link zur Seite</label><input type="url" id="bsUrl" placeholder="https://repairparts.ch/en/login" autocapitalize="off" autocorrect="off" autocomplete="off"></div>
+    <div class="field"><label>Such-Link (optional)</label><input type="url" id="bsSearchUrl" placeholder="https://shop.ch/search?q={q}" autocapitalize="off" autocorrect="off" autocomplete="off"><div class="card-sub" style="margin-top:6px;">Für die Teile-Suche: auf der Seite etwas suchen, den Link kopieren und das Suchwort durch {q} ersetzen.</div></div>
     <div class="field"><label>E-Mail / Benutzername</label><input type="text" id="bsMail" placeholder="konto@bluefix.ch" autocapitalize="off" autocorrect="off" autocomplete="off"></div>
     <div class="field"><label>Anmeldung</label>
       <div class="bs-auth"><button type="button" id="bsAuthPw" class="active">🔑 Passwort</button><button type="button" id="bsAuthCode">✉️ Code per E-Mail</button></div>
@@ -4458,7 +4483,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     $('bsModalTitle').textContent=it?'🛒 Bestellseite bearbeiten':'🛒 Neue Bestellseite';
     $('bsEditId').value=it?it.id:'';
     $('bsName').value=it?it.name||'':'';$('bsUrl').value=it?it.url||'':'';
-    $('bsMail').value=it?it.email||'':'';$('bsPw').value=it?it.pw||'':'';
+    $('bsMail').value=it?it.email||'':'';$('bsPw').value=it?it.pw||'':'';$('bsSearchUrl').value=it?it.searchUrl||'':'';
     setEye(false);setAuth(it&&it.auth==='code'?'code':'pw');
     $('bsDelete').style.display=it?'block':'none';
     $('bsModal').classList.add('show');
@@ -4485,7 +4510,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!name)name=host(url);
     var list=items(),id=$('bsEditId').value,rec=id?list.find(function(x){return x.id===id}):null;
     if(!rec){rec={id:uid(),createdAt:Date.now()};list.push(rec)}
-    rec.name=name;rec.url=url;rec.email=$('bsMail').value.trim();rec.auth=$('bsModal').dataset.auth==='code'?'code':'pw';rec.pw=rec.auth==='code'?'':$('bsPw').value;delete rec.note;rec.updatedAt=Date.now();
+    var su=$('bsSearchUrl').value.trim();if(su&&su.indexOf('{q}')<0){alert('Der Such-Link muss {q} enthalten, dort wird das Suchwort eingesetzt.');return}rec.searchUrl=su;rec.name=name;rec.url=url;rec.email=$('bsMail').value.trim();rec.auth=$('bsModal').dataset.auth==='code'?'code':'pw';rec.pw=rec.auth==='code'?'':$('bsPw').value;delete rec.note;rec.updatedAt=Date.now();
     save(BESTELL_KEY,list);closeModal();render();
   });
   $('bsDelete').addEventListener('click',function(){
@@ -4520,6 +4545,111 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
       localStorage.setItem('bf_bestell_seeded_v7','1');render();
     }catch(e){console.warn('Bestell-Seed:',e)}
   }
+  /* ---------- Teile-Suche ---------- */
+  var SHOP_SEARCH={'galaxus.ch':'https://www.galaxus.ch/de/search?q={q}','digitec.ch':'https://www.digitec.ch/de/search?q={q}','aliexpress.com':'https://www.aliexpress.com/wholesale?SearchText={q}','phonedepot.ch':'https://phonedepot.ch/search?search={q}'};
+  var PARTS=[
+    {k:'kamera_back',l:'Kamera hinten',re:/(kamera|camera)\s*(hinten|r[uü]ck\w*|back)|r[uü]ckkamera|hauptkamera|rear\s*camera/i},
+    {k:'kamera_front',l:'Kamera vorne',re:/(kamera|camera)\s*(vorne|front)|frontkamera|selfie\w*|front\s*camera/i},
+    {k:'backcover',l:'Backcover',re:/back\s*-?cover|r[uü]ckseite|rueckseite|r[uü]ckdeckel|back\s*-?glas|glasr[uü]ck\w*/i},
+    {k:'display',l:'Display',re:/display|bildschirm|screen|touchscreen|\blcd\b|\boled\b/i},
+    {k:'akku',l:'Akku',re:/akku|batterie|battery/i},
+    {k:'ladebuchse',l:'Ladebuchse',re:/ladebuchse|ladeport|ladeanschluss|ladestecker|charging\s*port|\bdock\b/i},
+    {k:'kamera_back',l:'Kamera hinten',re:/kamera|camera/i}
+  ];
+  var VAR_WORDS=/ohne\s*logo|no\s*logo|mit\s*logo|with\s*logo|logo|premium|budget|g[uü]nstig\w*|billig\w*|original|soft\s*-?oled|120\s*hz|incell|\btft\b/gi;
+  var sState={over:undefined};
+  function has120(m){m=String(m||'').toLowerCase();return /^iphone 1[3-7] pro/.test(m)||/^iphone 17 air/.test(m)||/^galaxy s2\d/.test(m)||/note 20 ultra/.test(m)}
+  function detectPart(t){for(var i=0;i<PARTS.length;i++){if(PARTS[i].re.test(t))return PARTS[i]}return null}
+  function detectVariant(part,t){
+    if(!part)return '';
+    if(part.k==='backcover'){if(/ohne\s*logo|no\s*logo/i.test(t))return 'ohne';if(/mit\s*logo|with\s*logo|logo/i.test(t))return 'mit';return ''}
+    if(part.k==='display'){if(/premium|120\s*hz|soft\s*-?oled|original|\boled\b/i.test(t))return 'premium';if(/budget|g[uü]nstig|billig|\blcd\b|incell|\btft\b/i.test(t))return 'budget';return ''}
+    return '';
+  }
+  function parseQuery(raw){
+    var t=String(raw||'').trim(),part=detectPart(t),variant=detectVariant(part,t);
+    var rest=t;
+    PARTS.forEach(function(p){rest=rest.replace(new RegExp(p.re.source,'gi'),' ')});
+    rest=rest.replace(VAR_WORDS,' ').replace(/\s+/g,' ').trim();
+    var model=rest,known=false;
+    try{if(typeof custPriceFind==='function'&&rest){var f=custPriceFind(rest);if(f){model=f;known=true}}}catch(e){}
+    if(sState.over!==undefined)variant=sState.over==='none'?'':sState.over;
+    return {raw:t,part:part,variant:variant,model:model,known:known};
+  }
+  function partTerm(pq,lang){
+    var k=pq.part?pq.part.k:'',v=pq.variant,m=pq.model,en=lang==='en',x;
+    if(k==='display'){
+      if(v==='premium')x=en?'soft OLED screen'+(has120(m)?' 120Hz':''):'Display Soft OLED'+(has120(m)?' 120Hz':'');
+      else x=en?'screen':'Display';
+    }else if(k==='backcover'){
+      x=en?'back cover glass'+(v==='mit'?' with logo':v==='ohne'?' no logo':''):'Backcover'+(v==='mit'?' mit Logo':v==='ohne'?' ohne Logo':'');
+    }else if(k==='akku')x=en?'battery':'Akku';
+    else if(k==='ladebuchse')x=en?'charging port':'Ladebuchse';
+    else if(k==='kamera_front')x=en?'front camera':'Frontkamera';
+    else if(k==='kamera_back')x=en?'rear camera':'Kamera hinten';
+    else x='';
+    return (m+' '+x).trim();
+  }
+  function shopLang(it){return /aliexpress/i.test(host(it.url||'')+' '+(it.name||''))?'en':'de'}
+  function searchUrlFor(it,q){
+    var tpl=it.searchUrl,h=host(normUrl(it.url));
+    if(!tpl){tpl=SHOP_SEARCH[h];}
+    if(!tpl){var o='';try{o=new URL(normUrl(it.url)).origin}catch(e){return ''}tpl=o+'/search?q={q}'}
+    return tpl.split('{q}').join(encodeURIComponent(q));
+  }
+  function isGuess(it){var h=host(normUrl(it.url));return !it.searchUrl&&!SHOP_SEARCH[h]}
+  function fmtPrice(v){return v.toFixed(2).replace(/\.00$/,'.–')}
+  function renderSearch(){
+    var inp=$('bsQ');if(!inp)return;
+    var pq=parseQuery(inp.value),info=$('bsQInfo'),varBox=$('bsQVar'),res=$('bsQRes');
+    if(!pq.raw){info.innerHTML='Modell und Teil eintippen, z.B. <b>iPhone 14 Pro Display Premium</b> oder <b>Galaxy S24 Backcover mit Logo</b>.';varBox.innerHTML='';res.innerHTML='';return}
+    var bits=[];
+    bits.push('Modell: <b>'+esc(pq.model||'?')+'</b>'+(pq.known?'':' (nicht in der Preisliste)'));
+    bits.push('Teil: <b>'+esc(pq.part?pq.part.l:'nicht erkannt')+'</b>');
+    if(pq.variant)bits.push('Variante: <b>'+esc(pq.part.k==='display'?(pq.variant==='premium'?'Premium':'Budget'):(pq.variant==='mit'?'mit Logo':'ohne Logo'))+'</b>');
+    info.innerHTML=bits.join(' · ');
+    var opts=null;
+    if(pq.part&&pq.part.k==='display')opts=[['budget','Budget'],['premium','Premium']];
+    else if(pq.part&&pq.part.k==='backcover')opts=[['mit','Mit Logo'],['ohne','Ohne Logo']];
+    if(opts){
+      varBox.innerHTML='<div class="bs-s-vl">'+(pq.part.k==='display'?'Qualität':'Ausführung')+'</div><div class="bs-auth">'+opts.map(function(o){return '<button type="button" data-var="'+o[0]+'"'+(pq.variant===o[0]?' class="active"':'')+'>'+o[1]+'</button>'}).join('')+'</div>'
+        +(pq.part.k==='display'?'<div class="bs-s-hint">Premium = Soft OLED'+(has120(pq.model)?' mit 120Hz':'')+'. Budget = der günstigste Display, der passt.</div>':'<div class="bs-s-hint">Es wird nur nach der gewählten Ausführung gesucht.</div>');
+    }else varBox.innerHTML='';
+    var list=items().filter(function(x){return normUrl(x.url)}).sort(function(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())});
+    if(!list.length){res.innerHTML='<div class="bs-s-hint">Noch keine Bestellseiten eingetragen.</div>';return}
+    var qde=partTerm(pq,'de'),qen=partTerm(pq,'en');
+    var prev={};res.querySelectorAll('.bs-sr').forEach(function(r){var i=r.querySelector('input');if(i)prev[r.dataset.id]=i.value});
+    res.innerHTML='<div class="bs-s-q"><span>Suche: <b>'+esc(qde)+'</b></span><button type="button" class="bs-btn" id="bsQCopy" aria-label="Suchtext kopieren">'+ICO.copy+'</button></div>'
+      +list.map(function(it){
+        var q=shopLang(it)==='en'?qen:qde,name=it.name||host(it.url);
+        return '<div class="bs-sr" data-id="'+esc(it.id)+'"><div class="bs-sr-name"><b>'+esc(name)+'</b><small data-sub>'+esc(isGuess(it)?'Such-Link geraten':'Suche: '+q)+'</small></div>'
+          +'<input type="number" inputmode="decimal" step="0.05" min="0" placeholder="CHF" aria-label="Preis bei '+esc(name)+'" value="'+esc(prev[it.id]||'')+'">'
+          +'<a class="bs-open" data-sopen href="'+esc(searchUrlFor(it,q))+'" target="_blank" rel="noopener noreferrer">Suchen ↗</a></div>';
+      }).join('');
+    markBest();
+  }
+  function markBest(){
+    var rows=[].slice.call(document.querySelectorAll('#bsQRes .bs-sr')),min=null;
+    rows.forEach(function(r){var v=parseFloat(r.querySelector('input').value);if(isFinite(v)&&v>0&&(min===null||v<min))min=v});
+    rows.forEach(function(r){var v=parseFloat(r.querySelector('input').value),best=min!==null&&isFinite(v)&&v===min&&rows.filter(function(x){return parseFloat(x.querySelector('input').value)>0}).length>1;
+      r.classList.toggle('best',best);
+      var sm=r.querySelector('[data-sub]');if(!sm)return;
+      if(best)sm.textContent='Günstigster Preis: CHF '+fmtPrice(min);
+      else{var it=items().find(function(x){return x.id===r.dataset.id});if(it){var pq=parseQuery($('bsQ').value),q=shopLang(it)==='en'?partTerm(pq,'en'):partTerm(pq,'de');sm.textContent=isGuess(it)?'Such-Link geraten':'Suche: '+q}}
+    });
+  }
+  $('bsQ').addEventListener('input',function(){sState.over=undefined;renderSearch()});
+  $('bsSearch').addEventListener('click',function(e){
+    var v=e.target.closest&&e.target.closest('[data-var]');
+    if(v){var cur=parseQuery($('bsQ').value).variant;sState.over=cur===v.dataset.var?'none':v.dataset.var;renderSearch();return}
+    if(e.target.closest('#bsQCopy')){var pq=parseQuery($('bsQ').value);copyText(partTerm(pq,'de')).then(function(ok){toast(ok?'Suchtext kopiert':'Kopieren nicht möglich')});return}
+    var o=e.target.closest&&e.target.closest('[data-sopen]');
+    if(o){var row=o.closest('.bs-sr'),it=items().find(function(x){return x.id===row.dataset.id});if(it){e.preventDefault();onOpen(it);window.open(o.getAttribute('href'),'_blank')}}
+  });
+  $('bsSearch').addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('.bs-sr'))markBest()});
+  var _render=render;render=function(){_render();try{renderSearch()}catch(e){}};
+  window.renderBestell=render;
+  renderSearch();
   var lastU;
   function syncUser(){var u=null;try{u=currentUser()}catch(e){}if(u!==lastU){lastU=u;document.body.setAttribute('data-bf-user',u||'');try{render()}catch(e){}}}
   syncUser();setInterval(syncUser,700);
