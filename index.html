@@ -1754,18 +1754,6 @@ body:not([data-bf-user="jerome"]) #tab-bestellseiten #bsAdd,body:not([data-bf-us
   </div>
 </div>
 
-<div class="modal-overlay" id="bsOpenModal">
-  <div class="modal modern-modal">
-    <h3 id="bsOpenTitle">🛒 Zugangsdaten</h3>
-    <div id="bsOpenBody"></div>
-    <div class="card-sub" id="bsOpenHint" style="margin:12px 0 4px;line-height:1.5;"></div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" id="bsOpenClose" type="button">Schliessen</button>
-      <button class="btn btn-primary" id="bsOpenGo" type="button">Seite öffnen ↗</button>
-    </div>
-  </div>
-</div>
-
 <!-- ==================== MODAL: Mahnung ==================== -->
 <div class="modal-overlay" id="mahnModal">
   <div class="modal modern-modal">
@@ -4440,52 +4428,12 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
         eye.setAttribute('aria-label',shown?'Passwort anzeigen':'Passwort verbergen');return}
       var cp=e.target.closest('[data-copy]');
       if(cp){copy(cp.dataset.copy==='pw'?it.pw:it.email,cp);return}
-      if(e.target.closest('[data-open]')){e.preventDefault();openSheet(it);return}
+      if(e.target.closest('[data-open]')){e.preventDefault();window.open(normUrl(it.url),'_blank');return}
       if(e.target.closest('[data-del]')){delItem(it.id);return}
       if(e.target.closest('[data-edit]'))openModal(it);
     });
   }
 
-  var cur=null;
-  function sheetRows(it){
-    var h='';
-    if(it.email)h+='<div class="bs-row"><span class="bs-lbl">E-Mail</span><span class="bs-val">'+esc(it.email)+'</span><button type="button" class="bs-btn" data-sc="mail" aria-label="E-Mail kopieren">'+ICO.copy+'</button></div>';
-    if(it.auth==='code')h+='<div class="bs-row"><span class="bs-lbl">Login</span><span class="bs-val bs-code">✉️ Code per E-Mail</span></div>';
-    else if(it.pw)h+='<div class="bs-row"><span class="bs-lbl">Passwort</span><span class="bs-val pw" data-sc-pwval>'+DOTS+'</span><button type="button" class="bs-btn" data-sc="eye" aria-label="Passwort anzeigen">'+ICO.eye+'</button><button type="button" class="bs-btn" data-sc="pw" aria-label="Passwort kopieren">'+ICO.copy+'</button></div>';
-    if(!h)h='<div class="bs-row"><span class="bs-val empty">Keine Zugangsdaten hinterlegt</span></div>';
-    return h;
-  }
-  function openSheet(it){
-    cur=it;
-    $('bsOpenTitle').textContent='🛒 '+(it.name||host(it.url));
-    $('bsOpenBody').innerHTML=sheetRows(it);
-    var first=it.email?'die E-Mail':(it.pw&&it.auth!=='code'?'das Passwort':'');
-    $('bsOpenHint').innerHTML=(first?'«Seite öffnen» kopiert automatisch '+first+' und öffnet die Seite. Dort kannst du es einfügen.<br>':'')
-      +'Wenn du wieder in der App bist, bleibt dieses Fenster offen: kopiere dann das Nächste (z.B. das Passwort) und wechsle wieder zur Seite.';
-    $('bsOpenGo').style.display=normUrl(it.url)?'':'none';
-    $('bsOpenModal').classList.add('show');
-  }
-  function closeSheet(){$('bsOpenModal').classList.remove('show');cur=null}
-  $('bsOpenClose').addEventListener('click',closeSheet);
-  $('bsOpenModal').addEventListener('click',function(e){
-    if(e.target===this){closeSheet();return}
-    var b=e.target.closest&&e.target.closest('[data-sc]');if(!b||!cur)return;
-    var k=b.dataset.sc;
-    if(k==='mail')copy(cur.email,b);
-    else if(k==='pw')copy(cur.pw,b);
-    else if(k==='eye'){var v=$('bsOpenBody').querySelector('[data-sc-pwval]'),shown=b.dataset.shown==='1';
-      v.textContent=shown?DOTS:cur.pw;b.dataset.shown=shown?'0':'1';b.innerHTML=shown?ICO.eye:ICO.eyeOff}
-  });
-  $('bsOpenGo').addEventListener('click',function(){
-    if(!cur)return;
-    var txt=cur.email||(cur.auth!=='code'?cur.pw:'')||'',btn=this,old=btn.innerHTML;
-    if(txt){
-      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).catch(function(){});
-      else{var t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0;';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(t)}
-      btn.innerHTML='✓ Kopiert';setTimeout(function(){btn.innerHTML=old},1500);
-    }
-    window.open(normUrl(cur.url),'_blank');
-  });
   function delItem(id){
     if(!canEdit()||!id)return;
     if(!confirm('Diese Bestellseite wirklich löschen?'))return;
