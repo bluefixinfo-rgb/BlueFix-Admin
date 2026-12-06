@@ -4393,6 +4393,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
   }
   function render(){
     var box=$('bsList');if(!box)return;
+    if(canEdit()&&!localStorage.getItem('bf_bestell_seeded_v6')){try{seedOnce()}catch(e){}}
     $('bsAdd').style.display=canEdit()?'':'none';
     var list=items().slice().sort(function(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())});
     if(!list.length){box.innerHTML='<div class="empty-state">Noch keine Bestellseiten.'+(canEdit()?'<br>Tippe oben auf «Hinzufügen».<br><br><button type="button" class="btn btn-primary btn-sm" id="bsSeedBtn" style="width:auto;">Standard-Seiten einfügen</button>':'')+'</div>';var sb=$('bsSeedBtn');if(sb)sb.onclick=function(){seedOnce(true)};return}
@@ -4499,6 +4500,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     }catch(e){console.warn('Bestell-Seed:',e)}
   }
   setTimeout(seedOnce,300);setTimeout(seedOnce,4000);
+  setInterval(function(){try{if(canEdit()&&!localStorage.getItem('bf_bestell_seeded_v6'))seedOnce()}catch(e){}},1500);
   var tb=document.querySelector('.tab-btn[data-tab="bestellseiten"]');
   if(tb)tb.addEventListener('click',render);
   render();
