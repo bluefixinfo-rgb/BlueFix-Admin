@@ -1433,20 +1433,6 @@ body:not([data-bf-user="jerome"]) #tab-bestellseiten #bsAdd,body:not([data-bf-us
       <div><h2>Bestellseiten</h2><div style="color:var(--muted);font-size:12px;margin-top:2px;">Lieferanten &amp; Shops mit Zugangsdaten</div></div>
       <button type="button" class="btn btn-primary btn-sm" id="bsAdd" style="width:auto;">＋ Hinzufügen</button>
     </div>
-    <div class="card" id="bsBmCard" style="margin-bottom:14px;">
-      <p class="card-title">⚡ Auto-Ausfüllen für alle Shops</p>
-      <p class="card-sub" style="margin-bottom:10px;">Ein Lesezeichen für alle Seiten unten. Auf der Login-Seite antippen, und E-Mail bzw. Passwort werden eingetragen.</p>
-      <button type="button" class="btn btn-primary btn-sm" id="bsBmCopy" style="width:100%;">📋 Lesezeichen-Code kopieren</button>
-      <a id="bsBmLink" href="#" class="btn btn-ghost btn-sm" draggable="true" style="width:100%;margin-top:8px;text-decoration:none;">⚡ BlueFix Login (am PC in die Lesezeichenleiste ziehen)</a>
-      <div style="color:var(--muted);font-size:12.5px;line-height:1.55;margin-top:12px;">
-        <b style="color:var(--white);">Einrichten am Handy:</b><br>
-        1. «Code kopieren» tippen.<br>
-        2. Im Browser irgendeine Seite als Lesezeichen speichern (Name z.B. «Login»).<br>
-        3. Lesezeichen bearbeiten, Adresse löschen, kopierten Code einfügen.<br>
-        4. Auf der Login-Seite des Shops das Lesezeichen öffnen.<br><br>
-        Fragt der Shop erst die E-Mail und danach das Passwort: nach «Weiter» das Lesezeichen nochmals öffnen. Nach neuen oder geänderten Zugangsdaten den Code neu kopieren und im Lesezeichen ersetzen. <span id="bsBmCount"></span>
-      </div>
-    </div>
     <div id="bsList"></div>
   </div>
 
@@ -4412,54 +4398,37 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!tEl){tEl=document.createElement('div');tEl.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);max-width:420px;margin:0 auto;z-index:99999;padding:12px 16px;border-radius:14px;background:rgba(14,26,46,.96);border:1px solid var(--blue-light);color:var(--white);box-shadow:var(--glow-md);font-size:14px;text-align:center;pointer-events:none;display:none;';document.body.appendChild(tEl)}
     tEl.textContent=msg;tEl.style.display='block';clearTimeout(tTimer);tTimer=setTimeout(function(){tEl.style.display='none'},2600);
   }
+  /* Shop öffnet in neuem Tab/Fenster, die App bleibt offen. E-Mail wird sofort kopiert, das Passwort beim Zurückkommen in die App. */
+  var pending=null,armed=false;
   function onOpen(it){
+    pending=null;
     if(it.email)copyText(it.email).then(function(ok){if(ok)toast('E-Mail kopiert')});
+    if(it.auth!=='code'&&it.pw)pending={pw:it.pw,ts:Date.now()};
   }
-  /* Lesezeichen (Bookmarklet): läuft auf der Shop-Seite und trägt E-Mail/Passwort in die Felder ein */
-  function bmFill(D){
-    var h=location.hostname.replace(/^www\./,''),c=null,k;
-    for(k in D){if(h===k||h.slice(-(k.length+1))==='.'+k){c=D[k];break}}
-    var t=document.createElement('div');
-    function msg(m,bad){t.textContent=m;t.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:2147483647;padding:12px 14px;border-radius:12px;background:'+(bad?'#7a1f1f':'#0b3f8a')+';color:#fff;font:600 14px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)';document.body.appendChild(t);setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},3800)}
-    if(!c){msg('BlueFix: keine Zugangsdaten für '+h,1);return}
-    function vis(el){var r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'}
-    function put(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');el.focus();d.set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
-    var skip=['hidden','checkbox','radio','submit','button','file','image','search','number','tel','date'];
-    var all=[].slice.call(document.querySelectorAll('input')).filter(function(i){return vis(i)&&!i.disabled&&!i.readOnly&&skip.indexOf(i.type)<0});
-    var pw=all.filter(function(i){return i.type==='password'})[0];
-    var txt=all.filter(function(i){return i.type!=='password'});
-    var em=txt.filter(function(i){return i.type==='email'||/mail|user|login|benutzer|kunde|account/i.test([i.name,i.id,i.autocomplete,i.placeholder,i.getAttribute('aria-label')].join(' '))})[0];
-    if(!em&&pw){em=txt.filter(function(i){return all.indexOf(i)<all.indexOf(pw)}).pop()}
-    var did=[];
-    if(em&&c.e){put(em,c.e);did.push('E-Mail')}
-    if(pw&&c.p){put(pw,c.p);did.push('Passwort')}
-    if(!did.length){msg(c.e||c.p?'BlueFix: kein Login-Feld gefunden. Bitte erst die Login-Seite öffnen.':'BlueFix: nichts zum Eintragen hinterlegt',1);return}
-    msg('BlueFix: '+did.join(' + ')+' eingetragen'+(!pw&&c.p?'. Nach «Weiter» Lesezeichen nochmals öffnen.':'')+(c.a==='code'?' Der Code kommt per E-Mail.':''));
-  }
-  function bmBuild(){
-    var D={};
-    items().forEach(function(it){
-      var u=normUrl(it.url);if(!u)return;
-      var h=host(u);if(!h)return;
-      var e=it.email||'',p=it.auth==='code'?'':(it.pw||'');
-      if(!e&&!p)return;
-      D[h]={e:e,p:p,a:it.auth==='code'?'code':''};
+  function tryPw(){
+    if(!pending)return;
+    var age=Date.now()-pending.ts;
+    if(age<1200)return;
+    if(age>30*60*1000){pending=null;return}
+    var p=pending;
+    copyText(p.pw).then(function(ok){
+      if(pending!==p)return;
+      if(ok){pending=null;toast('Passwort kopiert')}else armTap();
     });
-    return {code:'javascript:'+encodeURIComponent('('+bmFill.toString()+')('+JSON.stringify(D)+')'),count:Object.keys(D).length};
   }
-  function updateBm(){
-    var b=bmBuild(),l=$('bsBmLink'),c=$('bsBmCount');
-    if(l)l.setAttribute('href',b.code);
-    if(c)c.textContent='Enthalten: '+b.count+' Shop'+(b.count===1?'':'s')+'.';
+  function armTap(){
+    if(armed)return;armed=true;
+    toast('Tippe kurz irgendwo, dann wird das Passwort kopiert');
+    document.addEventListener('pointerdown',function h(){
+      document.removeEventListener('pointerdown',h,true);armed=false;
+      var p=pending;if(!p)return;
+      copyText(p.pw).then(function(ok){if(ok&&pending===p){pending=null;toast('Passwort kopiert')}});
+    },true);
   }
-  (function(){
-    var btn=$('bsBmCopy'),l=$('bsBmLink');
-    if(btn)btn.addEventListener('click',function(){copyText(bmBuild().code).then(function(ok){toast(ok?'Lesezeichen-Code kopiert':'Kopieren nicht möglich')})});
-    if(l)l.addEventListener('click',function(e){e.preventDefault();toast('Am PC in die Lesezeichenleiste ziehen. Am Handy: «Code kopieren».')});
-  })();
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')tryPw()});
+  window.addEventListener('focus',tryPw);
   function render(){
     var box=$('bsList');if(!box)return;
-    try{updateBm()}catch(e){}
     if(canEdit()&&!localStorage.getItem('bf_bestell_seeded_v7')){try{seedOnce()}catch(e){}}
     $('bsAdd').style.display=canEdit()?'':'none';
     var list=items().slice().sort(function(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())});
