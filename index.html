@@ -1755,7 +1755,18 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
       <input type="text" id="ordModell" placeholder="z.B. iPhone 13 Pro">
     </div>
     <div class="field">
-      <label>Was muss repariert werden (mehrere möglich)</label>
+      <label>Was muss repariert werden</label>
+      <select id="ordMain">
+        <option>Display Budget</option>
+        <option>Display Premium</option>
+        <option>Akku</option>
+        <option>Ladebuchse</option>
+        <option>Backcover mit Logo</option><option>Backcover ohne Logo</option>
+        <option>Kamera vorne</option>
+        <option>Kamera hinten</option>
+        <option>Wasserschaden</option>
+        <option>Sonstiges</option>
+      </select>
       <select id="ordAuftrag" style="display:none" tabindex="-1" aria-hidden="true">
         <option>Display Budget</option>
         <option>Display Premium</option>
@@ -1767,6 +1778,9 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
         <option>Wasserschaden</option>
         <option>Sonstiges</option>
       </select>
+    </div>
+    <div class="field">
+      <label>Weitere Reparaturen (optional)</label>
       <div class="extra-options" id="ordRepOptions"></div>
     </div>
     <div class="field">
@@ -4195,49 +4209,54 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
 </script>
 
 <script>
-/* ===== Team-Auftrag: mehrere Reparaturen waehlen (Chips) ===== */
+/* ===== Team-Auftrag: Hauptreparatur + "Weitere Reparaturen" wie beim Kunden Auftrag ===== */
 (function(){
-  var BASE = ["Display Budget","Display Premium","Akku","Ladebuchse","Backcover mit Logo","Backcover ohne Logo","Kamera vorne","Kamera hinten","Wasserschaden","Sonstiges"];
+  var EXTRA = ["Display Budget","Display Premium","Akku","Ladebuchse","Kamera vorne","Kamera hinten","Backcover ohne Logo","Backcover mit Logo"];
   var EXCL = [["Display Budget","Display Premium"],["Backcover mit Logo","Backcover ohne Logo"]];
-  var box = document.getElementById("ordRepOptions"), sel = document.getElementById("ordAuftrag");
-  if(!box || !sel || typeof bfOrdSetAuftrag !== "function") return;
-  var origSet = bfOrdSetAuftrag, cur = [];
+  var box = document.getElementById("ordRepOptions"), sel = document.getElementById("ordAuftrag"), main = document.getElementById("ordMain");
+  if(!box || !sel || !main || typeof bfOrdSetAuftrag !== "function") return;
+  var origSet = bfOrdSetAuftrag, extras = [];
   function parse(v){ return String(v||"").split(" + ").map(function(x){return x.trim()}).filter(Boolean); }
-  function order(list){
-    return list.slice().sort(function(a,b){
-      var ia = BASE.indexOf(a), ib = BASE.indexOf(b);
-      return (ia<0?99:ia) - (ib<0?99:ib);
-    });
-  }
+  function locked(n){ var k = custPriceKind(main.value); return k === custPriceKind(n) && k !== "Sonstiges" && k !== "Wasserschaden"; }
   function render(){
-    var all = BASE.slice();
-    cur.forEach(function(x){ if(all.indexOf(x) < 0) all.push(x); });
-    box.innerHTML = all.map(function(n){
-      return '<div class="cpay-opt' + (cur.indexOf(n) > -1 ? ' active' : '') + '" data-rep="' + esc(n) + '">' + esc(n) + '</div>';
+    extras = extras.filter(function(x){ return !locked(x); });
+    box.innerHTML = EXTRA.map(function(n){
+      var l = locked(n);
+      return '<div class="cpay-opt' + (extras.indexOf(n) > -1 ? ' active' : '') + (l ? ' is-locked' : '') + '" data-rep="' + esc(n) + '">' + esc(n) + '</div>';
     }).join("");
   }
-  function fromSelect(){ cur = order(parse(sel.value)); render(); }
   function push(){
-    origSet(cur.join(" + "));
+    var parts = [main.value];
+    EXTRA.forEach(function(x){ if(extras.indexOf(x) > -1) parts.push(x); });
+    origSet(parts.join(" + "));
     sel.dispatchEvent(new Event("change"));
   }
+  function fromValue(v){
+    var parts = parse(v), first = parts[0] || main.options[0].value;
+    Array.prototype.slice.call(main.options).forEach(function(o){ if(o.dataset.dyn) o.remove(); });
+    if(!Array.prototype.some.call(main.options, function(o){ return o.value === first; })){
+      var o = document.createElement("option"); o.value = o.textContent = first; o.dataset.dyn = "1"; main.appendChild(o);
+    }
+    main.value = first;
+    extras = parts.slice(1);
+    render();
+  }
+  main.addEventListener("change", function(){ render(); push(); });
   box.addEventListener("click", function(e){
     var el = e.target.closest ? e.target.closest("[data-rep]") : null;
-    if(!el) return;
-    var n = el.getAttribute("data-rep"), i = cur.indexOf(n);
-    if(i > -1){
-      if(cur.length < 2) return; /* mindestens eine Reparatur bleibt gewaehlt */
-      cur.splice(i, 1);
-    } else {
+    if(!el || el.classList.contains("is-locked")) return;
+    var n = el.getAttribute("data-rep"), i = extras.indexOf(n);
+    if(i > -1) extras.splice(i, 1);
+    else {
       EXCL.forEach(function(p){
-        if(p.indexOf(n) > -1) p.forEach(function(o){ var j = cur.indexOf(o); if(o !== n && j > -1) cur.splice(j, 1); });
+        if(p.indexOf(n) > -1) p.forEach(function(o){ var j = extras.indexOf(o); if(o !== n && j > -1) extras.splice(j, 1); });
       });
-      cur.push(n);
+      extras.push(n);
     }
-    cur = order(cur); render(); push();
+    render(); push();
   });
-  window.bfOrdSetAuftrag = function(v){ origSet(v); fromSelect(); };
-  fromSelect();
+  window.bfOrdSetAuftrag = function(v){ origSet(v); fromValue(sel.value); };
+  fromValue(sel.value);
 })();
 
 /* ===== Team-Auftrag aus Kundenauftrag: Modell, Reparatur(en) und Preis automatisch uebernehmen ===== */
