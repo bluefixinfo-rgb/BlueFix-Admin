@@ -4547,7 +4547,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     }catch(e){console.warn('Bestell-Seed:',e)}
   }
   /* ---------- Teile-Suche ---------- */
-  var SHOP_SEARCH={'galaxus.ch':'https://www.galaxus.ch/de/search?q={q}','digitec.ch':'https://www.digitec.ch/de/search?q={q}','aliexpress.com':'https://www.aliexpress.com/wholesale?SearchText={q}','phonedepot.ch':'https://phonedepot.ch/de/#b54e/mobile-brand-categories/m=f&q={q}','mobileparts.ch':'https://www.mobileparts.ch/?qs={q}','repairparts.ch':'https://repairparts.ch/en/search/?q={q}','phonebazaar.ch':'https://phonebazaar.ch/search?q={q}','ferryxpress.ch':'https://ferryxpress.ch/search?type=product&q={q}','gsmnetshop.ch':'https://gsmnetshop.ch/search?q={q}'};
+  var SHOP_SEARCH={'galaxus.ch':'https://www.galaxus.ch/de/search?q={q}','digitec.ch':'https://www.digitec.ch/de/search?q={q}','aliexpress.com':'https://www.aliexpress.com/wholesale?SearchText={q}','phonedepot.ch':'https://phonedepot.ch/de/#b54e/mobile-brand-categories/m=f&q={q}','mobileparts.ch':'https://www.mobileparts.ch/?qs={q}','repairparts.ch':'https://repairparts.ch/de/search/?q={q}','phonebazaar.ch':'https://phonebazaar.ch/search?q={q}','ferryxpress.ch':'https://ferryxpress.ch/search?type=product&q={q}','gsmnetshop.ch':'https://gsmnetshop.ch/search?q={q}'};
   var PARTS=[
     {k:'kamera_back',l:'Kamera hinten',re:/(kamera|camera)\s*(hinten|r[uü]ck\w*|back)|r[uü]ckkamera|hauptkamera|rear\s*camera/i},
     {k:'kamera_front',l:'Kamera vorne',re:/(kamera|camera)\s*(vorne|front)|frontkamera|selfie\w*|front\s*camera/i},
@@ -4580,8 +4580,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
   function partTerm(pq,lang){
     var k=pq.part?pq.part.k:'',v=pq.variant,m=pq.model,en=lang==='en',x;
     if(k==='display'){
-      if(v==='premium')x=en?'soft OLED screen'+(has120(m)?' 120Hz':''):'Display Soft OLED'+(has120(m)?' 120Hz':'');
-      else x=en?'screen':'Display';
+      x=en?'screen':'Display';
     }else if(k==='backcover'){
       x=en?'back cover glass'+(v==='mit'?' with logo':v==='ohne'?' no logo':''):'Backcover'+(v==='mit'?' mit Logo':v==='ohne'?' ohne Logo':'');
     }else if(k==='akku')x=en?'battery':'Akku';
@@ -4614,7 +4613,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     else if(pq.part&&pq.part.k==='backcover')opts=[['mit','Mit Logo'],['ohne','Ohne Logo']];
     if(opts){
       varBox.innerHTML='<div class="bs-s-vl">'+(pq.part.k==='display'?'Qualität':'Ausführung')+'</div><div class="bs-auth">'+opts.map(function(o){return '<button type="button" data-var="'+o[0]+'"'+(pq.variant===o[0]?' class="active"':'')+'>'+o[1]+'</button>'}).join('')+'</div>'
-        +(pq.part.k==='display'?'<div class="bs-s-hint">Premium = Soft OLED'+(has120(pq.model)?' mit 120Hz':'')+'. Budget = der günstigste Display, der passt.</div>':'<div class="bs-s-hint">Es wird nur nach der gewählten Ausführung gesucht.</div>');
+        +(pq.part.k==='display'?'<div class="bs-s-hint">Gesucht wird nur nach Modell + Display. Die Qualität (Premium/Budget) wählst du dann im Shop.</div>':'<div class="bs-s-hint">Es wird nur nach der gewählten Ausführung gesucht.</div>');
     }else varBox.innerHTML='';
     var list=items().filter(function(x){return normUrl(x.url)}).sort(function(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())});
     if(!list.length){res.innerHTML='<div class="bs-s-hint">Noch keine Bestellseiten eingetragen.</div>';return}
