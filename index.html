@@ -1071,7 +1071,6 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
 .bs-btn:active,.bs-eye:active{transform:scale(.92);}
 .bs-btn svg,.bs-eye svg{width:17px;height:17px;pointer-events:none;}
 .bs-btn.ok{color:var(--good);border-color:rgba(47,191,113,.5);}
-.bs-note{margin-top:10px;font-size:12.5px;color:var(--muted);white-space:pre-wrap;word-break:break-word;}
 .bs-edit{margin-top:12px;width:100%;}
 .bs-pw-edit{position:relative;}
 .bs-pw-edit input{padding-right:52px;}
@@ -1746,7 +1745,6 @@ button[data-edit-team]{padding:4px 11px!important;font-size:12px!important;min-h
     <div class="field" id="bsPwField"><label>Passwort</label>
       <div class="bs-pw-edit"><input type="password" id="bsPw" autocomplete="new-password" autocapitalize="off" autocorrect="off"><button type="button" class="bs-eye" id="bsPwEye" aria-label="Passwort anzeigen"></button></div>
     </div>
-    <div class="field"><label>Notiz (optional)</label><textarea id="bsNote" placeholder="z.B. Kundennummer, Mindestbestellwert …"></textarea></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="bsCancel">Abbrechen</button>
       <button class="btn btn-primary" id="bsSave">Speichern</button>
@@ -4411,7 +4409,6 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
           ?'<div class="bs-row"><span class="bs-lbl">Login</span><span class="bs-val bs-code">✉️ Code per E-Mail</span></div>'
           :'<div class="bs-row"><span class="bs-lbl">Passwort</span><span class="bs-val pw'+(it.pw?'':' empty')+'" data-pwval>'+(it.pw?DOTS:'nicht hinterlegt')+'</span>'
           +(it.pw?'<button type="button" class="bs-btn" data-eye aria-label="Passwort anzeigen">'+ICO.eye+'</button><button type="button" class="bs-btn" data-copy="pw" aria-label="Passwort kopieren">'+ICO.copy+'</button>':'')+'</div>')
-        +(it.note?'<div class="bs-note">'+esc(it.note)+'</div>':'')
         +(canEdit()?'<button type="button" class="btn btn-ghost btn-sm bs-edit" data-edit>Bearbeiten</button>':'')
         +'</div>';
     }).join('');
@@ -4438,7 +4435,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     $('bsModalTitle').textContent=it?'🛒 Bestellseite bearbeiten':'🛒 Neue Bestellseite';
     $('bsEditId').value=it?it.id:'';
     $('bsName').value=it?it.name||'':'';$('bsUrl').value=it?it.url||'':'';
-    $('bsMail').value=it?it.email||'':'';$('bsPw').value=it?it.pw||'':'';$('bsNote').value=it?it.note||'':'';
+    $('bsMail').value=it?it.email||'':'';$('bsPw').value=it?it.pw||'':'';
     setEye(false);setAuth(it&&it.auth==='code'?'code':'pw');
     $('bsDelete').style.display=it?'block':'none';
     $('bsModal').classList.add('show');
@@ -4465,7 +4462,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!name)name=host(url);
     var list=items(),id=$('bsEditId').value,rec=id?list.find(function(x){return x.id===id}):null;
     if(!rec){rec={id:uid(),createdAt:Date.now()};list.push(rec)}
-    rec.name=name;rec.url=url;rec.email=$('bsMail').value.trim();rec.auth=$('bsModal').dataset.auth==='code'?'code':'pw';rec.pw=rec.auth==='code'?'':$('bsPw').value;rec.note=$('bsNote').value.trim();rec.updatedAt=Date.now();
+    rec.name=name;rec.url=url;rec.email=$('bsMail').value.trim();rec.auth=$('bsModal').dataset.auth==='code'?'code':'pw';rec.pw=rec.auth==='code'?'':$('bsPw').value;delete rec.note;rec.updatedAt=Date.now();
     save(BESTELL_KEY,list);closeModal();render();
   });
   $('bsDelete').addEventListener('click',function(){
@@ -4474,15 +4471,24 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!confirm('Diesen Eintrag wirklich löschen?'))return;
     save(BESTELL_KEY,items().filter(function(x){return x.id!==id}));closeModal();render();
   });
-  /* Einmalige Start-Einträge (feste IDs, damit nichts doppelt entsteht) */
+  /* Start-Einträge (feste IDs, damit nichts doppelt entsteht) – ohne Passwort, ohne E-Mail */
   function seedOnce(){
     try{
-      if(currentUser()!=='jerome'||localStorage.getItem('bf_bestell_seeded_v1'))return;
-      if(items().length){localStorage.setItem('bf_bestell_seeded_v1','1');return}
+      if(currentUser()!=='jerome'||localStorage.getItem('bf_bestell_seeded_v2'))return;
       var S=[['mobileparts.ch','https://mobileparts.ch'],['phonedepot.ch','https://phonedepot.ch'],['galaxus.ch','https://www.galaxus.ch'],['phonebazaar.ch','https://phonebazaar.ch'],['ferryxpress.ch','https://ferryxpress.ch'],['AliExpress','https://www.aliexpress.com'],['gsmnetshop.ch','https://gsmnetshop.ch'],['m.rewa.tech','https://m.rewa.tech']];
-      var now=Date.now();
-      save(BESTELL_KEY,S.map(function(x,i){return {id:'seed-'+i,name:x[0],url:x[1],email:'bluefix.info@gmail.com',pw:'',auth:'pw',note:'',createdAt:now+i,updatedAt:now+i}}));
-      localStorage.setItem('bf_bestell_seeded_v1','1');render();
+      var now=Date.now(),list=items().slice();
+      S.forEach(function(x,i){
+        var id='seed-'+i,rec=list.find(function(r){return r.id===id});
+        if(rec){
+          /* schon vorhanden: nur die automatisch gesetzte E-Mail und alte Notizen entfernen, eigene Eingaben bleiben */
+          if(rec.email==='bluefix.info@gmail.com')rec.email='';
+          delete rec.note;rec.updatedAt=now+i;
+        }else if(!list.some(function(r){return host(r.url)===host(x[1])})){
+          list.push({id:id,name:x[0],url:x[1],email:'',pw:'',auth:'pw',createdAt:now+i,updatedAt:now+i});
+        }
+      });
+      save(BESTELL_KEY,list);
+      localStorage.setItem('bf_bestell_seeded_v2','1');render();
     }catch(e){console.warn('Bestell-Seed:',e)}
   }
   setTimeout(seedOnce,4000);
