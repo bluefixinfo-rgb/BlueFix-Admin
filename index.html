@@ -4398,18 +4398,50 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!tEl){tEl=document.createElement('div');tEl.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);max-width:420px;margin:0 auto;z-index:99999;padding:12px 16px;border-radius:14px;background:rgba(14,26,46,.96);border:1px solid var(--blue-light);color:var(--white);box-shadow:var(--glow-md);font-size:14px;text-align:center;pointer-events:none;display:none;';document.body.appendChild(tEl)}
     tEl.textContent=msg;tEl.style.display='block';clearTimeout(tTimer);tTimer=setTimeout(function(){tEl.style.display='none'},2600);
   }
-  function openChrome(url){
-    var ua=navigator.userAgent||'',m=url.match(/^(https?):\/\/(.*)$/i);
-    if(!m){window.open(url,'_blank');return}
-    var sch=m[1].toLowerCase(),target=null;
-    if(/iPhone|iPad|iPod/i.test(ua))target=(sch==='https'?'googlechromes://':'googlechrome://')+m[2];
-    else if(/Android/i.test(ua))target='intent://'+m[2]+'#Intent;scheme='+sch+';package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
-    if(!target){window.open(url,'_blank');return}
-    var left=false,h=function(){if(document.hidden)left=true};
-    document.addEventListener('visibilitychange',h);
-    location.href=target;
-    setTimeout(function(){document.removeEventListener('visibilitychange',h);if(!left&&!document.hidden)window.open(url,'_blank')},1600);
+  /* Shop in der App anzeigen, mit schwebendem Feld unten rechts (E-Mail + Passwort) */
+  var vw=null,vwItem=null;
+  function vwQ(k){return vw.querySelector('[data-vw="'+k+'"]')}
+  function vwPanel(it){
+    var h='<div style="font-size:12px;font-weight:700;color:var(--blue-light);margin-bottom:2px;">🔑 BlueFix Zugangsdaten</div>'
+      +'<div class="bs-row"><span class="bs-lbl">E-Mail</span><span class="bs-val'+(it.email?'':' empty')+'">'+(it.email?esc(it.email):'nicht hinterlegt')+'</span>'+(it.email?'<button type="button" class="bs-btn" data-vw="cmail" aria-label="E-Mail kopieren">'+ICO.copy+'</button>':'')+'</div>';
+    if(it.auth==='code')h+='<div class="bs-row"><span class="bs-lbl">Login</span><span class="bs-val bs-code">✉️ Code per E-Mail</span></div>';
+    else h+='<div class="bs-row"><span class="bs-lbl">Passwort</span><span class="bs-val pw'+(it.pw?'':' empty')+'" data-vw="pwval">'+(it.pw?DOTS:'nicht hinterlegt')+'</span>'+(it.pw?'<button type="button" class="bs-btn" data-vw="eye" aria-label="Passwort anzeigen">'+ICO.eye+'</button><button type="button" class="bs-btn" data-vw="cpw" aria-label="Passwort kopieren">'+ICO.copy+'</button>':'')+'</div>';
+    vwQ('panel').innerHTML=h;
   }
+  function buildViewer(){
+    var d=document.createElement('div');d.id='bsViewer';
+    d.style.cssText='position:fixed;inset:0;z-index:400;background:#060d1c;display:none;flex-direction:column;';
+    d.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:rgba(10,18,32,.96);border-bottom:1px solid var(--line);">'
+      +'<button type="button" class="btn btn-ghost btn-sm" data-vw="back" style="flex:none;">← Zurück</button>'
+      +'<div data-vw="title" style="flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;"></div>'
+      +'<button type="button" class="btn btn-ghost btn-sm" data-vw="ext" style="flex:none;">Im Browser ↗</button></div>'
+      +'<div style="padding:6px 12px;font-size:12px;color:var(--muted);background:rgba(10,18,32,.9);">Bleibt die Seite leer oder klappt der Login nicht, oben «Im Browser» tippen.</div>'
+      +'<iframe data-vw="frame" title="Shop" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade" style="flex:1;width:100%;border:0;background:#fff;"></iframe>'
+      +'<div data-vw="panel" style="position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);width:min(310px,calc(100vw - 28px));padding:10px 12px 12px;border-radius:18px;background:rgba(14,26,46,.97);border:1px solid var(--glass-border);box-shadow:0 18px 40px -12px rgba(0,0,0,.7);"></div>'
+      +'<button type="button" data-vw="tog" aria-label="Zugangsdaten ein- oder ausblenden" style="position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:linear-gradient(155deg,var(--blue-light),var(--blue));color:#fff;font-size:24px;box-shadow:var(--glow-md);cursor:pointer;">🔑</button>';
+    document.body.appendChild(d);vw=d;
+    d.addEventListener('click',function(e){
+      var t=e.target.closest('[data-vw]');if(!t||!vwItem)return;
+      var k=t.dataset.vw,it=vwItem;
+      if(k==='back'){closeViewer();return}
+      if(k==='ext'){closeViewer();onOpen(it);window.open(normUrl(it.url),'_blank');return}
+      if(k==='tog'){var p=vwQ('panel');p.style.display=p.style.display==='none'?'block':'none';return}
+      if(k==='eye'){var v=vwQ('pwval'),sh=t.dataset.shown==='1';v.textContent=sh?DOTS:it.pw;t.dataset.shown=sh?'0':'1';t.innerHTML=sh?ICO.eye:ICO.eyeOff;return}
+      if(k==='cmail'||k==='cpw'){copyText(k==='cpw'?it.pw:it.email).then(function(ok){if(ok){t.classList.add('ok');toast(k==='cpw'?'Passwort kopiert':'E-Mail kopiert');setTimeout(function(){t.classList.remove('ok')},1200)}else toast('Kopieren nicht möglich')})}
+    });
+  }
+  function openViewer(it){
+    var url=normUrl(it.url);if(!url)return;
+    pending=null;
+    if(!vw)buildViewer();
+    vwItem=it;vwPanel(it);
+    vwQ('title').textContent=it.name||host(url);
+    vwQ('panel').style.display='block';
+    vwQ('frame').src=url;
+    vw.style.display='flex';
+    if(it.email)copyText(it.email).then(function(ok){if(ok)toast('E-Mail kopiert')});
+  }
+  function closeViewer(){if(!vw)return;vw.style.display='none';vwQ('frame').src='about:blank';vwItem=null}
   /* Shop öffnet in neuem Tab/Fenster, die App bleibt offen. E-Mail wird sofort kopiert, das Passwort beim Zurückkommen in die App. */
   var pending=null,armed=false;
   function onOpen(it){
@@ -4450,7 +4482,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
       return '<div class="card bs-card" data-id="'+id+'">'
         +'<div class="bs-head"><div class="bs-ico">'+esc(name.charAt(0).toUpperCase())+'</div>'
         +'<div class="bs-title"><b>'+esc(name)+'</b><span>'+esc(url?host(url):'Kein Link')+'</span></div>'
-        +(url?'<a class="bs-open" data-open href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Öffnen ↗</a><a class="bs-open" data-chrome href="#" style="margin-left:6px;background:var(--bg-panel-2);box-shadow:none;border:1px solid rgba(255,255,255,.18);">Chrome</a>':'')
+        +(url?'<a class="bs-open" data-open href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Öffnen ↗</a>':'')
         +'</div>'
         +'<div class="bs-row"><span class="bs-lbl">E-Mail</span><span class="bs-val'+(it.email?'':' empty')+'">'+(it.email?esc(it.email):'nicht hinterlegt')+'</span>'
         +'</div>'
@@ -4475,8 +4507,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
         eye.setAttribute('aria-label',shown?'Passwort anzeigen':'Passwort verbergen');return}
       var cp=e.target.closest('[data-copy]');
       if(cp){pending=null;copyText(it.pw||'').then(function(ok){if(ok){cp.classList.add('ok');toast('Passwort kopiert');setTimeout(function(){cp.classList.remove('ok')},1200)}else toast('Kopieren nicht möglich')});return}
-      if(e.target.closest('[data-chrome]')){e.preventDefault();onOpen(it);openChrome(normUrl(it.url));return}
-      if(e.target.closest('[data-open]')){e.preventDefault();onOpen(it);window.open(normUrl(it.url),'_blank');return}
+      if(e.target.closest('[data-open]')){e.preventDefault();openViewer(it);return}
       if(e.target.closest('[data-del]')){delItem(it.id);return}
       if(e.target.closest('[data-edit]'))openModal(it);
     });
