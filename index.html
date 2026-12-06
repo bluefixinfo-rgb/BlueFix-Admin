@@ -4395,7 +4395,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     var box=$('bsList');if(!box)return;
     $('bsAdd').style.display=canEdit()?'':'none';
     var list=items().slice().sort(function(a,b){return String(a.name||'').toLowerCase().localeCompare(String(b.name||'').toLowerCase())});
-    if(!list.length){box.innerHTML='<div class="empty-state">Noch keine Bestellseiten.'+(canEdit()?'<br>Tippe oben auf «Hinzufügen».':'')+'</div>';return}
+    if(!list.length){box.innerHTML='<div class="empty-state">Noch keine Bestellseiten.'+(canEdit()?'<br>Tippe oben auf «Hinzufügen».<br><br><button type="button" class="btn btn-primary btn-sm" id="bsSeedBtn" style="width:auto;">Standard-Seiten einfügen</button>':'')+'</div>';var sb=$('bsSeedBtn');if(sb)sb.onclick=function(){seedOnce(true)};return}
     box.innerHTML=list.map(function(it){
       var id=esc(it.id),name=it.name||host(it.url)||'Ohne Name',url=normUrl(it.url);
       return '<div class="card bs-card" data-id="'+id+'">'
@@ -4472,9 +4472,9 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     save(BESTELL_KEY,items().filter(function(x){return x.id!==id}));closeModal();render();
   });
   /* Start-Einträge (feste IDs, damit nichts doppelt entsteht) – ohne Passwort, ohne E-Mail */
-  function seedOnce(){
+  function seedOnce(force){
     try{
-      if(currentUser()!=='jerome'||localStorage.getItem('bf_bestell_seeded_v2'))return;
+      if(currentUser()!=='jerome'||(!force&&localStorage.getItem('bf_bestell_seeded_v3')))return;
       var S=[['mobileparts.ch','https://mobileparts.ch'],['phonedepot.ch','https://phonedepot.ch'],['galaxus.ch','https://www.galaxus.ch'],['phonebazaar.ch','https://phonebazaar.ch'],['ferryxpress.ch','https://ferryxpress.ch'],['AliExpress','https://www.aliexpress.com'],['gsmnetshop.ch','https://gsmnetshop.ch'],['m.rewa.tech','https://m.rewa.tech']];
       var now=Date.now(),list=items().slice();
       S.forEach(function(x,i){
@@ -4488,10 +4488,10 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
         }
       });
       save(BESTELL_KEY,list);
-      localStorage.setItem('bf_bestell_seeded_v2','1');render();
+      localStorage.setItem('bf_bestell_seeded_v3','1');render();
     }catch(e){console.warn('Bestell-Seed:',e)}
   }
-  setTimeout(seedOnce,4000);
+  setTimeout(seedOnce,300);setTimeout(seedOnce,4000);
   var tb=document.querySelector('.tab-btn[data-tab="bestellseiten"]');
   if(tb)tb.addEventListener('click',render);
   render();
