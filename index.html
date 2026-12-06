@@ -4471,24 +4471,31 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!confirm('Diesen Eintrag wirklich löschen?'))return;
     save(BESTELL_KEY,items().filter(function(x){return x.id!==id}));closeModal();render();
   });
-  /* Start-Einträge (feste IDs, damit nichts doppelt entsteht) – ohne Passwort, ohne E-Mail */
+  /* Start-Einträge (feste IDs, damit nichts doppelt entsteht) – ohne Passwort, mit Standard-E-Mail */
   function seedOnce(force){
     try{
-      if(currentUser()!=='jerome'||(!force&&localStorage.getItem('bf_bestell_seeded_v3')))return;
-      var S=[['mobileparts.ch','https://mobileparts.ch'],['phonedepot.ch','https://phonedepot.ch'],['galaxus.ch','https://www.galaxus.ch'],['phonebazaar.ch','https://phonebazaar.ch'],['ferryxpress.ch','https://ferryxpress.ch'],['AliExpress','https://www.aliexpress.com'],['gsmnetshop.ch','https://gsmnetshop.ch'],['m.rewa.tech','https://m.rewa.tech']];
+      if(currentUser()!=='jerome'||(!force&&localStorage.getItem('bf_bestell_seeded_v6')))return;
+      var S=[['mobileparts.ch','https://mobileparts.ch'],['phonedepot.ch','https://phonedepot.ch'],['galaxus.ch','https://www.galaxus.ch'],['phonebazaar.ch','https://phonebazaar.ch'],['ferryxpress.ch','https://ferryxpress.ch'],['AliExpress','https://www.aliexpress.com'],['gsmnetshop.ch','https://gsmnetshop.ch'],['m.rewa.tech','https://m.rewa.tech'],['digitech.ch','https://digitech.ch']];
       var now=Date.now(),list=items().slice();
       S.forEach(function(x,i){
         var id='seed-'+i,rec=list.find(function(r){return r.id===id});
         if(rec){
           /* schon vorhanden: nur die automatisch gesetzte E-Mail und alte Notizen entfernen, eigene Eingaben bleiben */
-          if(rec.email==='bluefix.info@gmail.com')rec.email='';
+          if(!rec.email)rec.email='bluefix.info@gmail.com';
           delete rec.note;rec.updatedAt=now+i;
         }else if(!list.some(function(r){return host(r.url)===host(x[1])})){
-          list.push({id:id,name:x[0],url:x[1],email:'',pw:'',auth:'pw',createdAt:now+i,updatedAt:now+i});
+          list.push({id:id,name:x[0],url:x[1],email:'bluefix.info@gmail.com',pw:'',auth:'pw',createdAt:now+i,updatedAt:now+i});
         }
       });
+      var CFG={'seed-0':{pw:'mobileparts2255!'},'seed-1':{pw:'Phonedepot2255!'},'seed-2':{auth:'code'},'seed-3':{auth:'code'},'seed-4':{pw:'ferryxpress2255!'},'seed-6':{auth:'code'}};
+      Object.keys(CFG).forEach(function(id){
+        var r=list.find(function(x){return x.id===id});if(!r)return;var c=CFG[id];
+        if(c.auth==='code'){r.auth='code';r.pw=''}else if(!r.pw){r.auth='pw';r.pw=c.pw}
+        r.updatedAt=now+200;
+      });
+      list.forEach(function(r,i){if(!r.email){r.email='bluefix.info@gmail.com';r.updatedAt=now+100+i}});
       save(BESTELL_KEY,list);
-      localStorage.setItem('bf_bestell_seeded_v3','1');render();
+      localStorage.setItem('bf_bestell_seeded_v6','1');render();
     }catch(e){console.warn('Bestell-Seed:',e)}
   }
   setTimeout(seedOnce,300);setTimeout(seedOnce,4000);
