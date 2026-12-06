@@ -4547,7 +4547,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     }catch(e){console.warn('Bestell-Seed:',e)}
   }
   /* ---------- Teile-Suche ---------- */
-  var SHOP_SEARCH={'galaxus.ch':'https://www.galaxus.ch/de/search?q={q}','digitec.ch':'https://www.digitec.ch/de/search?q={q}','aliexpress.com':'https://www.aliexpress.com/wholesale?SearchText={q}','phonedepot.ch':'https://phonedepot.ch/search?search={q}'};
+  var SHOP_SEARCH={'galaxus.ch':'https://www.galaxus.ch/de/search?q={q}','digitec.ch':'https://www.digitec.ch/de/search?q={q}','aliexpress.com':'https://www.aliexpress.com/wholesale?SearchText={q}','phonedepot.ch':'https://phonedepot.ch/search?search={q}','mobileparts.ch':'https://mobileparts.ch/search?search={q}','phonebazaar.ch':'https://phonebazaar.ch/search?q={q}','ferryxpress.ch':'https://ferryxpress.ch/search?search={q}','gsmnetshop.ch':'https://gsmnetshop.ch/search?search={q}'};
   var PARTS=[
     {k:'kamera_back',l:'Kamera hinten',re:/(kamera|camera)\s*(hinten|r[uü]ck\w*|back)|r[uü]ckkamera|hauptkamera|rear\s*camera/i},
     {k:'kamera_front',l:'Kamera vorne',re:/(kamera|camera)\s*(vorne|front)|frontkamera|selfie\w*|front\s*camera/i},
@@ -4624,12 +4624,10 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
       +list.map(function(it){
         var q=shopLang(it)==='en'?qen:qde,name=it.name||host(it.url);
         return '<div class="bs-sr" data-id="'+esc(it.id)+'"><div class="bs-sr-name"><b>'+esc(name)+'</b><small data-sub>'+esc(isGuess(it)?'Such-Link geraten':'Suche: '+q)+'</small></div>'
-          +'<input type="number" inputmode="decimal" step="0.05" min="0" placeholder="CHF" aria-label="Preis bei '+esc(name)+'" value="'+esc(prev[it.id]||'')+'">'
           +'<a class="bs-open" data-sopen href="'+esc(searchUrlFor(it,q))+'" target="_blank" rel="noopener noreferrer">Suchen ↗</a></div>';
       }).join('');
-    markBest();
   }
-  function markBest(){
+  function markBest(){return;
     var rows=[].slice.call(document.querySelectorAll('#bsQRes .bs-sr')),min=null;
     rows.forEach(function(r){var v=parseFloat(r.querySelector('input').value);if(isFinite(v)&&v>0&&(min===null||v<min))min=v});
     rows.forEach(function(r){var v=parseFloat(r.querySelector('input').value),best=min!==null&&isFinite(v)&&v===min&&rows.filter(function(x){return parseFloat(x.querySelector('input').value)>0}).length>1;
