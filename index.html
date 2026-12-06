@@ -4410,17 +4410,19 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
   }
   function buildViewer(){
     var d=document.createElement('div');d.id='bsViewer';
-    d.style.cssText='position:fixed;inset:0;z-index:400;background:#060d1c;display:none;flex-direction:column;';
-    d.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:rgba(10,18,32,.96);border-bottom:1px solid var(--line);">'
+    d.style.cssText='position:fixed;inset:0;z-index:400;background:rgba(2,4,9,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;flex-direction:column;';
+    d.innerHTML='<div style="position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:calc(env(safe-area-inset-top,0px) + 56px) 8px calc(env(safe-area-inset-bottom,0px) + 8px);border-radius:20px;overflow:hidden;background:#060d1c;border:1px solid var(--glass-border);box-shadow:0 24px 60px -10px rgba(0,0,0,.8);">'
+      +'<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(10,18,32,.96);border-bottom:1px solid var(--line);">'
       +'<button type="button" class="btn btn-ghost btn-sm" data-vw="back" style="flex:none;">← Zurück</button>'
       +'<div data-vw="title" style="flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;"></div>'
       +'<button type="button" class="btn btn-ghost btn-sm" data-vw="ext" style="flex:none;">Im Browser ↗</button></div>'
       +'<div style="padding:6px 12px;font-size:12px;color:var(--muted);background:rgba(10,18,32,.9);">Bleibt die Seite leer oder klappt der Login nicht, oben «Im Browser» tippen.</div>'
       +'<iframe data-vw="frame" title="Shop" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade" style="flex:1;width:100%;border:0;background:#fff;"></iframe>'
-      +'<div data-vw="panel" style="position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);width:min(310px,calc(100vw - 28px));padding:10px 12px 12px;border-radius:18px;background:rgba(14,26,46,.97);border:1px solid var(--glass-border);box-shadow:0 18px 40px -12px rgba(0,0,0,.7);"></div>'
-      +'<button type="button" data-vw="tog" aria-label="Zugangsdaten ein- oder ausblenden" style="position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:linear-gradient(155deg,var(--blue-light),var(--blue));color:#fff;font-size:24px;box-shadow:var(--glow-md);cursor:pointer;">🔑</button>';
+      +'<div data-vw="panel" style="position:absolute;right:14px;bottom:82px;width:min(310px,calc(100vw - 28px));padding:10px 12px 12px;border-radius:18px;background:rgba(14,26,46,.97);border:1px solid var(--glass-border);box-shadow:0 18px 40px -12px rgba(0,0,0,.7);"></div>'
+      +'<button type="button" data-vw="tog" aria-label="Zugangsdaten ein- oder ausblenden" style="position:absolute;right:14px;bottom:18px;width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:linear-gradient(155deg,var(--blue-light),var(--blue));color:#fff;font-size:24px;box-shadow:var(--glow-md);cursor:pointer;">🔑</button></div>';
     document.body.appendChild(d);vw=d;
     d.addEventListener('click',function(e){
+      if(e.target===d){closeViewer();return}
       var t=e.target.closest('[data-vw]');if(!t||!vwItem)return;
       var k=t.dataset.vw,it=vwItem;
       if(k==='back'){closeViewer();return}
@@ -4436,7 +4438,7 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!vw)buildViewer();
     vwItem=it;vwPanel(it);
     vwQ('title').textContent=it.name||host(url);
-    vwQ('panel').style.display='block';
+    vwQ('panel').style.display='none';
     vwQ('frame').src=url;
     vw.style.display='flex';
     if(it.email)copyText(it.email).then(function(ok){if(ok)toast('E-Mail kopiert')});
