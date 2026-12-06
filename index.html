@@ -4398,6 +4398,18 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
     if(!tEl){tEl=document.createElement('div');tEl.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);max-width:420px;margin:0 auto;z-index:99999;padding:12px 16px;border-radius:14px;background:rgba(14,26,46,.96);border:1px solid var(--blue-light);color:var(--white);box-shadow:var(--glow-md);font-size:14px;text-align:center;pointer-events:none;display:none;';document.body.appendChild(tEl)}
     tEl.textContent=msg;tEl.style.display='block';clearTimeout(tTimer);tTimer=setTimeout(function(){tEl.style.display='none'},2600);
   }
+  function openChrome(url){
+    var ua=navigator.userAgent||'',m=url.match(/^(https?):\/\/(.*)$/i);
+    if(!m){window.open(url,'_blank');return}
+    var sch=m[1].toLowerCase(),target=null;
+    if(/iPhone|iPad|iPod/i.test(ua))target=(sch==='https'?'googlechromes://':'googlechrome://')+m[2];
+    else if(/Android/i.test(ua))target='intent://'+m[2]+'#Intent;scheme='+sch+';package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+    if(!target){window.open(url,'_blank');return}
+    var left=false,h=function(){if(document.hidden)left=true};
+    document.addEventListener('visibilitychange',h);
+    location.href=target;
+    setTimeout(function(){document.removeEventListener('visibilitychange',h);if(!left&&!document.hidden)window.open(url,'_blank')},1600);
+  }
   /* Shop öffnet in neuem Tab/Fenster, die App bleibt offen. E-Mail wird sofort kopiert, das Passwort beim Zurückkommen in die App. */
   var pending=null,armed=false;
   function onOpen(it){
@@ -4438,14 +4450,14 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
       return '<div class="card bs-card" data-id="'+id+'">'
         +'<div class="bs-head"><div class="bs-ico">'+esc(name.charAt(0).toUpperCase())+'</div>'
         +'<div class="bs-title"><b>'+esc(name)+'</b><span>'+esc(url?host(url):'Kein Link')+'</span></div>'
-        +(url?'<a class="bs-open" data-open href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Öffnen ↗</a>':'')
+        +(url?'<a class="bs-open" data-open href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Öffnen ↗</a><a class="bs-open" data-chrome href="#" style="margin-left:6px;background:var(--bg-panel-2);box-shadow:none;border:1px solid rgba(255,255,255,.18);">Chrome</a>':'')
         +'</div>'
         +'<div class="bs-row"><span class="bs-lbl">E-Mail</span><span class="bs-val'+(it.email?'':' empty')+'">'+(it.email?esc(it.email):'nicht hinterlegt')+'</span>'
         +'</div>'
         +(it.auth==='code'
           ?'<div class="bs-row"><span class="bs-lbl">Login</span><span class="bs-val bs-code">✉️ Code per E-Mail</span></div>'
           :'<div class="bs-row"><span class="bs-lbl">Passwort</span><span class="bs-val pw'+(it.pw?'':' empty')+'" data-pwval>'+(it.pw?DOTS:'nicht hinterlegt')+'</span>'
-          +(it.pw?'<button type="button" class="bs-btn" data-eye aria-label="Passwort anzeigen">'+ICO.eye+'</button>':'')+'</div>')
+          +(it.pw?'<button type="button" class="bs-btn" data-eye aria-label="Passwort anzeigen">'+ICO.eye+'</button><button type="button" class="bs-btn" data-copy="pw" aria-label="Passwort kopieren">'+ICO.copy+'</button>':'')+'</div>')
         +(canEdit()?'<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-edit>Bearbeiten</button><button type="button" class="btn btn-danger btn-sm" style="flex:1;" data-del>🗑 Löschen</button></div>':'')
         +'</div>';
     }).join('');
@@ -4461,6 +4473,9 @@ document.getElementById("filePreviewClose").addEventListener("click", function()
       if(eye){var v=card.querySelector('[data-pwval]'),shown=eye.dataset.shown==='1';
         v.textContent=shown?DOTS:it.pw;eye.dataset.shown=shown?'0':'1';eye.innerHTML=shown?ICO.eye:ICO.eyeOff;
         eye.setAttribute('aria-label',shown?'Passwort anzeigen':'Passwort verbergen');return}
+      var cp=e.target.closest('[data-copy]');
+      if(cp){pending=null;copyText(it.pw||'').then(function(ok){if(ok){cp.classList.add('ok');toast('Passwort kopiert');setTimeout(function(){cp.classList.remove('ok')},1200)}else toast('Kopieren nicht möglich')});return}
+      if(e.target.closest('[data-chrome]')){e.preventDefault();onOpen(it);openChrome(normUrl(it.url));return}
       if(e.target.closest('[data-open]')){e.preventDefault();onOpen(it);window.open(normUrl(it.url),'_blank');return}
       if(e.target.closest('[data-del]')){delItem(it.id);return}
       if(e.target.closest('[data-edit]'))openModal(it);
