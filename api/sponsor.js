@@ -19,7 +19,7 @@ const sign = (id, mail, exp) => crypto.createHmac("sha256", "sponsor:" + process
   .update(`${id}|${mail}|${exp}`).digest("base64url");
 const mailOf = (s) => String(s.email || "").trim().toLowerCase();
 
-async function requestLink(req, email) {
+async function requestLink(email) {
   const hits = (await list("bluefix_team_sponsoren")).filter((s) => !s.geloescht && mailOf(s) === email);
   for (const s of hits) {
     const lock = "bluefix_sync/sponsorlink_" + encodeURIComponent(s.id);
@@ -28,11 +28,25 @@ async function requestLink(req, email) {
     if (Date.now() - last < 5 * 60000) continue; // höchstens eine Mail alle 5 Minuten
     await S.fsFetch(lock, { method: "PATCH", body: JSON.stringify({ fields: { at: { integerValue: String(Date.now()) } } }) });
     const exp = Date.now() + 30 * 864e5;
-    const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers.host;
-    const link = `https://${host}/sponsor.html#t=${encodeURIComponent(s.id)}.${exp}.${sign(s.id, email, exp)}`;
+    const link = `https://blue-fix.ch/sponsor#t=${encodeURIComponent(s.id)}.${exp}.${sign(s.id, email, exp)}`;
     await S.sendMail(email, "BlueFix - Dein Sponsor-Link",
       `Hallo ${s.name}\n\nHier siehst du deine Statistik:\n${link}\n\nDer Link gilt 30 Tage. Bitte gib ihn nicht weiter.` + S.MAIL_FOOTER);
   }
+}
+
+// Einladung: Das Panel legt Empfänger und Text in der Datenbank ab, hier kommt nur die Zufalls-ID an.
+// So kann niemand von aussen beliebige Mails über diese Adresse verschicken.
+async function invite(id) {
+  if (!/^[0-9a-f]{32}$/.test(id)) return false;
+  const path = "bluefix_sync/sponsorinvite_" + id;
+  const r = await S.fsFetch(path);
+  if (!r.ok) return false;
+  const d = dec({ mapValue: { fields: (await r.json()).fields } });
+  const claim = await S.fsFetch(path + "?currentDocument.exists=true", { method: "DELETE" });
+  if (!claim.ok || !S.checkEmail(d.email) || !(Date.now() - d.at < 10 * 60000)) return false;
+  await S.sendMail(d.email, "BlueFix - Dein Sponsorbereich",
+    String(d.text).slice(0, 3000) + "\n\nHier meldest du dich mit dieser E-Mail-Adresse an:\nhttps://blue-fix.ch/sponsor" + S.MAIL_FOOTER);
+  return true;
 }
 
 async function stats(token) {
@@ -64,18 +78,24 @@ async function stats(token) {
 }
 
 module.exports = async (req, res) => {
+  S.cors(res);
   res.setHeader("Cache-Control", "no-store");
+  if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ ok: false });
   try {
     let body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+    if (body?.invite) {
+      const sent = await invite(String(body.invite));
+      return res.status(sent ? 200 : 400).json({ ok: sent });
+    }
     if (body?.token) {
       const data = await stats(body.token);
       return data ? res.status(200).json({ ok: true, data }) : res.status(401).json({ ok: false });
     }
     const email = String(body?.email || "").trim().toLowerCase();
     if (!S.checkEmail(email)) return res.status(400).json({ ok: false });
-    await requestLink(req, email);
+    await requestLink(email);
     return res.status(200).json({ ok: true }); // gleiche Antwort, ob die Adresse bekannt ist oder nicht
   } catch (e) {
     console.error("sponsor:", e.message);
