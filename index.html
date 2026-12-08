@@ -2194,8 +2194,11 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 function spSubmit(){var id=document.getElementById("spForm").dataset.id,name=document.getElementById("spName").value.trim(),code=normNlCode(document.getElementById("spCode").value),p=parseFloat(document.getElementById("spProz").value),pv=parseFloat(document.getElementById("spProvi").value);
 if(!name)return alert("Bitte einen Namen eingeben.");if(!code)return alert("Code bitte im Format BL-XXXX (4 Zeichen).");if(!(p>=1&&p<=90))return alert("Rabatt muss zwischen 1 und 90% sein.");if(!(pv>=0))return alert("Bitte eine gültige Provision eingeben.");
 var email=document.getElementById("spMail").value.trim().toLowerCase();if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert("Bitte eine gültige E-Mail eingeben.");
-var l=spAll();if(l.some(function(y){return y.id!==id&&(y.code===code||(y.alteCodes||[]).indexOf(code)>=0||y.name.toLowerCase()===name.toLowerCase())}))return alert("Name oder Code ist schon vergeben (auch früher benutzte).");
-var o=l.find(function(y){return y.id===id}),x=o?Object.assign({},o):{id:uid(),createdAt:Date.now()};
+var l=spAll(),nl=name.toLowerCase(),hat=function(y){return y.code===code||(y.alteCodes||[]).indexOf(code)>=0};
+if(!id){var weg=l.filter(function(y){return y.geloescht&&y.name.toLowerCase()===nl}).pop();if(weg)id=weg.id}
+var belegt=l.find(function(y){return !y.geloescht&&y.id!==id&&(hat(y)||y.name.toLowerCase()===nl)});if(belegt)return alert("Name oder Code gehört schon zu "+belegt.name+" (auch früher benutzte Codes).");
+var frueher=l.find(function(y){return y.geloescht&&y.id!==id&&hat(y)});if(frueher&&!confirm("Der Code gehörte dem gelöschten Sponsor "+frueher.name+". Trotzdem verwenden? Dessen alte Aufträge mit diesem Code zählen dann hier mit."))return;
+var o=l.find(function(y){return y.id===id}),x=o?Object.assign({},o,{geloescht:false}):{id:uid(),createdAt:Date.now()};
 if(o){if(o.name!==name)x.alteNamen=(o.alteNamen||[]).concat(o.name);if(o.code!==code)x.alteCodes=(o.alteCodes||[]).concat(o.code);if(Number(o.provision)!==pv&&confirm("Neue Provision nur für neue Aufträge?\nOK = nur neue, Abbrechen = auch für bisherige"))x.verlauf=(o.verlauf||[]).concat({bis:Date.now(),wert:Number(o.provision)});else if(Number(o.provision)!==pv)x.verlauf=[]}
 Object.assign(x,{email:email,name:name,code:code,prozent:p,provision:pv});spSel=x.id;spStore(x)}
 function spDelete(){var c=spCur();if(c&&confirm(c.name+" löschen? Der Code gilt dann nicht mehr. Die Aufträge bleiben gespeichert."))spStore(Object.assign({},c,{geloescht:true}))}
