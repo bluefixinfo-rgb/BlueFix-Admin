@@ -28,7 +28,7 @@ async function requestLink(email) {
     if (Date.now() - last < 5 * 60000) continue; // höchstens eine Mail alle 5 Minuten
     await S.fsFetch(lock, { method: "PATCH", body: JSON.stringify({ fields: { at: { integerValue: String(Date.now()) } } }) });
     const exp = Date.now() + 30 * 864e5;
-    const link = `https://blue-fix.ch/sponsor#t=${encodeURIComponent(s.id)}.${exp}.${sign(s.id, email, exp)}`;
+    const link = `https://blue-fix.ch/werbepartner#t=${encodeURIComponent(s.id)}.${exp}.${sign(s.id, email, exp)}`;
     await S.sendMail(email, "BlueFix - Dein Sponsor-Link",
       `Hallo ${s.name}\n\nHier siehst du deine Statistik:\n${link}\n\nDer Link gilt 30 Tage. Bitte gib ihn nicht weiter.` + S.MAIL_FOOTER);
   }
@@ -44,8 +44,8 @@ async function invite(id) {
   const d = dec({ mapValue: { fields: (await r.json()).fields } });
   const claim = await S.fsFetch(path + "?currentDocument.exists=true", { method: "DELETE" });
   if (!claim.ok || !S.checkEmail(d.email) || !(Date.now() - d.at < 10 * 60000)) return false;
-  await S.sendMail(d.email, "BlueFix - Dein Sponsorbereich",
-    String(d.text).slice(0, 3000) + "\n\nHier meldest du dich mit dieser E-Mail-Adresse an:\nhttps://blue-fix.ch/sponsor" + S.MAIL_FOOTER);
+  await S.sendMail(d.email, "BlueFix - Dein Werbepartner-Bereich",
+    String(d.text).slice(0, 3000) + "\n\nHier meldest du dich mit dieser E-Mail-Adresse an:\nhttps://blue-fix.ch/werbepartner" + S.MAIL_FOOTER);
   return true;
 }
 
