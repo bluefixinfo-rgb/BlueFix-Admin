@@ -2642,35 +2642,41 @@ if(vv)vv.addEventListener("resize",function(){var a=document.activeElement;if(a&
 })();</script>
 
 <script id="kbSponsorFit">(function(){
-/* Werbepartner (Formular + Einladung): Das Feld, in das man tippt, steht immer oben im sichtbaren Bereich, nie hinter der Tastatur. */
-var vv=window.visualViewport,SEL="#spForm,#spInv",space=null,timers=[];
+/* Werbepartner (Formular + Einladung): Solange man tippt, werden Kopfzeile, Statistik und Reiter ausgeblendet.
+   So bleibt der ganze Platz über der Tastatur fürs Formular, und das aktive Feld steht samt Beschriftung ganz oben. */
+var SEL="#spForm,#spInv",app=document.getElementById("appScreen"),space=null,timers=[];
+var st=document.createElement("style");
+st.textContent="#appScreen.sp-typing .topbar,#appScreen.sp-typing .status-dashboard,#appScreen.sp-typing .tabs,#appScreen.sp-typing #tab-orders .section-head-row,#appScreen.sp-typing #ordersSeg{display:none!important}#appScreen.sp-typing .tab-content{padding-top:8px!important}";
+document.head.appendChild(st);
 function isSp(t){return !!(t&&t.tagName&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&t.closest&&t.closest(SEL))}
-function vh(){return vv?vv.height:window.innerHeight}
-function vTop(){return vv?vv.offsetTop:0}
+function vh(){var v=window.visualViewport;return v?v.height:window.innerHeight}
 function scroller(el){var p=el.parentElement;while(p&&p!==document.body){var o=getComputedStyle(p).overflowY;if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight+1)return p;p=p.parentElement}return null}
 function ensureSpace(t){
   var host=t.closest(SEL).parentNode;
   if(!space||space.parentNode!==host){if(space&&space.parentNode)space.parentNode.removeChild(space);space=document.createElement("div");space.setAttribute("aria-hidden","true");host.appendChild(space)}
-  space.style.height=Math.round(window.innerHeight*0.7)+"px";
+  space.style.height=Math.round(vh()*0.8)+"px";
 }
 function place(t){try{
   if(!document.body.contains(t)||document.activeElement!==t)return;
-  if(t.tagName==="TEXTAREA"){t.style.maxHeight=Math.max(110,Math.round(vh()*0.4))+"px";t.style.overflowY="auto"}
+  if(app)app.classList.add("sp-typing");
+  if(t.tagName==="TEXTAREA"){t.style.maxHeight=Math.max(110,Math.round(vh()*0.45))+"px";t.style.overflowY="auto"}
   ensureSpace(t);
-  var box=t.closest(".field")||t,r=box.getBoundingClientRect(),d=r.top-(vTop()+12);
-  if(Math.abs(d)<4)return;
-  var sc=scroller(box);
-  if(sc)sc.scrollBy({top:d,behavior:"smooth"});else window.scrollBy({top:d,behavior:"smooth"});
+  var box=t.closest(".field")||t,sc=scroller(box);
+  if(!sc)return;
+  var d=box.getBoundingClientRect().top-(sc.getBoundingClientRect().top+10);
+  if(Math.abs(d)>3)sc.scrollBy({top:d,behavior:"smooth"});
 }catch(e){}}
-function later(t){timers.forEach(clearTimeout);timers=[150,450,800].map(function(ms){return setTimeout(function(){place(t)},ms)})}
+function later(t){timers.forEach(clearTimeout);timers=[0,200,500,900].map(function(ms){return setTimeout(function(){place(t)},ms)})}
 function reset(){
-  var a=document.activeElement;if(isSp(a))return;
-  document.querySelectorAll("#spInvText").forEach(function(x){x.style.maxHeight="";x.style.overflowY=""});
-  if(space&&space.parentNode){space.parentNode.removeChild(space)}space=null;
+  if(isSp(document.activeElement))return;
+  timers.forEach(clearTimeout);
+  if(app)app.classList.remove("sp-typing");
+  var x=document.getElementById("spInvText");if(x){x.style.maxHeight="";x.style.overflowY=""}
+  if(space&&space.parentNode)space.parentNode.removeChild(space);space=null;
 }
 document.addEventListener("focusin",function(e){if(isSp(e.target))later(e.target)});
 document.addEventListener("focusout",function(){setTimeout(reset,250)});
-if(vv)vv.addEventListener("resize",function(){var a=document.activeElement;if(isSp(a))later(a)});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){var a=document.activeElement;if(isSp(a))later(a)});
 })();</script>
 
 <script>
