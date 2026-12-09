@@ -2619,6 +2619,59 @@ vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);
 document.addEventListener("focusin",function(e){var t=e.target;if(!t||!t.closest||!t.closest(".modal-overlay"))return;if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;setTimeout(function(){fit();show(t)},120);setTimeout(function(){fit();show(t)},450)});
 document.addEventListener("focusout",function(){setTimeout(fit,150)});
 })();</script>
+<script id="kbFieldFit">(function(){
+/* Eingabefeld immer sichtbar halten, wenn die Tastatur aufgeht (auch ausserhalb von Pop-ups, z.B. Werbepartner-Formular) */
+var vv=window.visualViewport;
+function show(t){try{
+  if(!document.body.contains(t))return;
+  var r=t.getBoundingClientRect(),h=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
+  if(r.top<top+8||r.bottom>top+h-24)t.scrollIntoView({block:"center",behavior:"smooth"});
+}catch(e){}}
+document.addEventListener("focusin",function(e){
+  var t=e.target;
+  if(!t||!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+  if(t.type==="checkbox"||t.type==="radio"||t.type==="file"||t.type==="range")return;
+  if(t.closest&&t.closest(".modal-overlay"))return;
+  if(t.closest&&t.closest("#spForm,#spInv"))return;
+  if(!(t.closest&&t.closest("#appScreen")))return;
+  setTimeout(function(){show(t)},150);
+  setTimeout(function(){show(t)},450);
+  setTimeout(function(){show(t)},800);
+});
+if(vv)vv.addEventListener("resize",function(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!(a.closest&&a.closest(".modal-overlay"))&&!(a.closest&&a.closest("#spForm,#spInv"))&&a.closest&&a.closest("#appScreen"))setTimeout(function(){show(a)},120)});
+})();</script>
+
+<script id="kbSponsorFit">(function(){
+/* Werbepartner (Formular + Einladung): Das Feld, in das man tippt, steht immer oben im sichtbaren Bereich, nie hinter der Tastatur. */
+var vv=window.visualViewport,SEL="#spForm,#spInv",space=null,timers=[];
+function isSp(t){return !!(t&&t.tagName&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&t.closest&&t.closest(SEL))}
+function vh(){return vv?vv.height:window.innerHeight}
+function vTop(){return vv?vv.offsetTop:0}
+function scroller(el){var p=el.parentElement;while(p&&p!==document.body){var o=getComputedStyle(p).overflowY;if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight+1)return p;p=p.parentElement}return null}
+function ensureSpace(t){
+  var host=t.closest(SEL).parentNode;
+  if(!space||space.parentNode!==host){if(space&&space.parentNode)space.parentNode.removeChild(space);space=document.createElement("div");space.setAttribute("aria-hidden","true");host.appendChild(space)}
+  space.style.height=Math.round(window.innerHeight*0.7)+"px";
+}
+function place(t){try{
+  if(!document.body.contains(t)||document.activeElement!==t)return;
+  if(t.tagName==="TEXTAREA"){t.style.maxHeight=Math.max(110,Math.round(vh()*0.4))+"px";t.style.overflowY="auto"}
+  ensureSpace(t);
+  var box=t.closest(".field")||t,r=box.getBoundingClientRect(),d=r.top-(vTop()+12);
+  if(Math.abs(d)<4)return;
+  var sc=scroller(box);
+  if(sc)sc.scrollBy({top:d,behavior:"smooth"});else window.scrollBy({top:d,behavior:"smooth"});
+}catch(e){}}
+function later(t){timers.forEach(clearTimeout);timers=[150,450,800].map(function(ms){return setTimeout(function(){place(t)},ms)})}
+function reset(){
+  var a=document.activeElement;if(isSp(a))return;
+  document.querySelectorAll("#spInvText").forEach(function(x){x.style.maxHeight="";x.style.overflowY=""});
+  if(space&&space.parentNode){space.parentNode.removeChild(space)}space=null;
+}
+document.addEventListener("focusin",function(e){if(isSp(e.target))later(e.target)});
+document.addEventListener("focusout",function(){setTimeout(reset,250)});
+if(vv)vv.addEventListener("resize",function(){var a=document.activeElement;if(isSp(a))later(a)});
+})();</script>
 
 <script>
 /* ---- Kunden-Formulare (Reiter «Formulare» im Aufträge-Tab) ---- */
