@@ -2167,6 +2167,7 @@ function renderOrderCardsInto(n,i){const __all=load(ORDERS_KEY,[]);i.forEach(s=>
         <div class="order-edit-actions order-pdf-bottom">
           <button class="btn btn-ghost btn-sm" type="button" data-pdf="${esc(s.id)}">\u{1F4C4} Garantie-PDF</button>
           <button class="btn btn-ghost btn-sm" type="button" data-pdf-sms="${esc(s.id)}">\u2709\uFE0F Garantie per E-Mail</button>
+          ${d?"":`<button class="btn btn-ghost btn-sm" type="button" style="flex-basis:100%" data-sign-remind="${esc(s.id)}">\u{1F514} Erinnerung: Garantieschein unterschreiben${s.signErinnerung?" ("+s.signErinnerung.n+"\xD7 gesendet)":""}</button>`}
         </div>
         <input type="file" id="signedFile-${esc(s.id)}" data-file-input="${esc(s.id)}" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none">
         <div class="upload-progress" id="uploadProgress-${esc(s.id)}" hidden>
@@ -2641,29 +2642,115 @@ document.addEventListener("focusin",function(e){
 if(vv)vv.addEventListener("resize",function(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!(a.closest&&a.closest(".modal-overlay"))&&!(a.closest&&a.closest("#spForm,#spInv"))&&a.closest&&a.closest("#appScreen"))setTimeout(function(){show(a)},120)});
 })();</script>
 
+<script id="signRemind">(function(){
+/* Erinnerung an Kunden, die den Garantieschein noch nicht unterschrieben haben (WhatsApp, SMS oder E-Mail mit PDF) */
+var cur=null,edited=false,busy=false;
+function $(id){return document.getElementById(id)}
+function order(){return load(ORDERS_KEY,[]).find(function(x){return x.id===cur})}
+function text(o,du){
+  var nm=du?(o.vorname||""):[o.vorname,o.nachname].filter(Boolean).join(" ");
+  var hi=du?("Hallo"+(nm?" "+nm:"")+","):(nm?"Guten Tag "+nm+",":"Guten Tag,");
+  var ref=(o.modell?" für dein "+o.modell:"")+(o.nr?" (Auftrag "+o.nr+")":"");
+  if(!du)ref=(o.modell?" für Ihr "+o.modell:"")+(o.nr?" (Auftrag "+o.nr+")":"");
+  return du
+   ?hi+"\n\nkleine Erinnerung: Dein Garantieschein"+ref+" ist noch nicht unterschrieben bei uns eingegangen. Bitte unterschreibe ihn und bring ihn mit oder schick uns ein Foto oder einen Scan.\n\nDanke dir!"
+   :hi+"\n\nfreundliche Erinnerung: Ihr Garantieschein"+ref+" ist noch nicht unterschrieben bei uns eingegangen. Bitte unterschreiben Sie ihn und bringen Sie ihn mit oder senden Sie uns ein Foto oder einen Scan.\n\nVielen Dank!";
+}
+function refresh(force){var o=order();if(!o)return;if(edited&&!force)return;edited=false;$("srMsg").value=text(o,$("srForm").value==="du")}
+function open(id){
+  cur=id;edited=false;var o=order();if(!o)return;
+  $("statusModalTitle").textContent="\u{1F514} Erinnerung: Garantieschein";
+  $("statusModalBody").innerHTML=
+   '<p class="card-sub">'+esc(((o.vorname||"")+" "+(o.nachname||"")).trim())+(o.modell?" \u00B7 "+esc(o.modell):"")+(o.signErinnerung?'<br>Letzte Erinnerung: '+fmtTime(o.signErinnerung.at)+' ('+esc(o.signErinnerung.kanal)+')':'')+'</p>'+
+   '<div class="field" style="margin-top:14px"><label>Handynummer</label><input type="tel" id="srPhone" inputmode="tel" value="'+esc(o.telefon||"")+'" placeholder="079 123 45 67"></div>'+
+   '<div class="field"><label>E-Mail</label><input type="email" id="srMail" inputmode="email" autocapitalize="off" value="'+esc(o.email||"")+'" placeholder="kunde@beispiel.ch"></div>'+
+   '<div class="field"><label>Anrede</label><select id="srForm" class="status-select"><option value="sie">Sie (formell)</option><option value="du">Du</option></select></div>'+
+   '<div class="field"><label>Nachricht (du kannst den Text anpassen)</label><textarea id="srMsg" rows="7"></textarea></div>'+
+   '<div style="display:flex;flex-direction:column;gap:8px">'+
+   '<button class="btn btn-primary" type="button" data-sr="mail">\u2709\uFE0F Per E-Mail senden (mit Garantie-PDF)</button>'+
+   '<button class="btn btn-ghost" type="button" data-sr="wa">WhatsApp</button>'+
+   '<button class="btn btn-ghost" type="button" data-sr="sms">SMS</button></div>'+
+   '<p class="card-sub" style="font-size:12.5px;margin-top:10px">Bei der E-Mail h\u00E4ngt BlueFix den Garantieschein als PDF zum Ausdrucken und Unterschreiben an.</p>';
+  $("srForm").addEventListener("change",function(){refresh(true)});
+  $("srMsg").addEventListener("input",function(){edited=true});
+  refresh(true);$("statusModal").classList.add("show");
+}
+function record(kanal){
+  var all=load(ORDERS_KEY,[]),d=all.find(function(x){return x.id===cur});if(!d)return;
+  var ph=$("srPhone").value.trim(),ml=$("srMail").value.trim();
+  if(ph&&ph!==(d.telefon||""))d.telefon=ph;if(ml&&ml!==(d.email||""))d.email=ml;
+  d.signErinnerung={at:Date.now(),kanal:kanal,von:currentUser(),n:((d.signErinnerung&&d.signErinnerung.n)||0)+1};
+  d.updatedBy=currentUser();d.updatedAt=Date.now();save(ORDERS_KEY,all);
+  try{logActivity("\u{1F514}","eine Unterschrifts-Erinnerung an "+(d.vorname||"")+" "+(d.nachname||"")+" geschickt ("+kanal+")")}catch(e){}
+  try{renderOrders()}catch(e){}
+}
+async function send(ch){
+  if(busy)return;var o=order();if(!o)return;
+  var ph=$("srPhone").value.trim(),ml=$("srMail").value.trim(),msg=$("srMsg").value,du=$("srForm").value==="du";
+  if(ch==="mail"){
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ml)){alert("Bitte eine g\u00FCltige E-Mail-Adresse eingeben.");return}
+    if(typeof window.__bfSendGarantie!=="function"){alert("Versand nicht bereit. Bitte Seite neu laden.");return}
+    var btn=document.querySelector('[data-sr="mail"]'),old=btn.textContent;busy=true;btn.disabled=true;btn.textContent="Wird gesendet\u2026";
+    try{
+      var res=await window.__bfSendGarantie(cur,ml,"Erinnerung: Bitte Garantieschein unterschreiben",msg+"\n\nIm Anhang finden Sie den Garantieschein erneut als PDF.\n\n"+(du?"Bei Fragen erreichst du uns unter 076 229 91 82 oder per Antwort auf diese E-Mail.":"Bei Fragen erreichen Sie uns unter 076 229 91 82 oder per Antwort auf diese E-Mail."));
+      if(res&&res.already){bfToast("\u2139\uFE0F Bereits gesendet");return}
+      record("E-Mail");bfToast("\u2705 Erinnerung gesendet");$("statusModal").classList.remove("show");
+    }catch(err){bfToast("\u26A0\uFE0F E-Mail-Versand fehlgeschlagen: "+String((err&&err.message)||err).slice(0,140),true)}
+    finally{busy=false;btn.disabled=false;btn.textContent=old}
+    return;
+  }
+  var n=normPhone(ph);if(!n){alert("Bitte eine g\u00FCltige Handynummer eingeben, z.B. 079 123 45 67.");return}
+  var full=msg+"\n\n"+(du?"Liebe Gr\u00FCsse":"Freundliche Gr\u00FCsse")+"\nBlueFix Handy Reparatur\n076 229 91 82";
+  record(ch==="wa"?"WhatsApp":"SMS");
+  if(ch==="wa")window.open("https://wa.me/"+n+"?text="+encodeURIComponent(full),"_blank");
+  else window.location.href="sms:+"+n+"?&body="+encodeURIComponent(full);
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-sign-remind]");
+  if(b){e.preventDefault();open(b.getAttribute("data-sign-remind"));return}
+  var c=e.target.closest&&e.target.closest("[data-sr]");
+  if(c){e.preventDefault();send(c.getAttribute("data-sr"))}
+});
+})();</script>
+
 <script id="kbSponsorFit">(function(){
-/* Werbepartner (Formular + Einladung): Solange man tippt, werden Kopfzeile, Statistik und Reiter ausgeblendet.
-   Das aktive Feld wird dann einmal sofort (ohne Animation) an den oberen Rand des freien Bereichs gesetzt. */
+/* Werbepartner (Formular + Einladung): Beim Tippen klappen Kopfzeile, Statistik und Reiter weich zusammen.
+   Danach wird das aktive Feld einmal sanft an den oberen Rand des freien Bereichs gesetzt. */
 var SEL="#spForm,#spInv",app=document.getElementById("appScreen"),timers=[];
+var CH="#appScreen .topbar,#appScreen .status-dashboard,#appScreen .tabs,#appScreen #tab-orders .section-head-row,#appScreen #ordersSeg";
+var CHT=CH.replace(/#appScreen /g,"#appScreen.sp-typing ");
 var st=document.createElement("style");
-st.textContent="#appScreen.sp-typing .topbar,#appScreen.sp-typing .status-dashboard,#appScreen.sp-typing .tabs,#appScreen.sp-typing #tab-orders .section-head-row,#appScreen.sp-typing #ordersSeg{display:none!important}#appScreen.sp-typing .tab-content{padding-top:8px!important}#spForm .field,#spInv .field{scroll-margin-top:10px}";
+st.textContent=CH+"{max-height:260px;transition:max-height .32s cubic-bezier(.22,.68,.36,1),opacity .24s ease,padding .32s ease,margin .32s ease,border-width .32s ease}"+
+ CHT+"{max-height:0!important;opacity:0;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;border-width:0!important;overflow:hidden!important;pointer-events:none}"+
+ "#appScreen.sp-typing .tab-content{padding-top:8px!important}#spForm .field,#spInv .field{scroll-margin-top:10px}#appScreen .tab-content{transition:padding-top .32s ease}";
 document.head.appendChild(st);
 function isSp(t){return !!(t&&t.tagName&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&t.closest&&t.closest(SEL))}
 function vh(){var v=window.visualViewport;return v?v.height:window.innerHeight}
-function place(t){try{
+function box(t){return t.closest(".field")||t}
+function place(t,smooth){try{
   if(!document.body.contains(t)||document.activeElement!==t)return;
+  box(t).scrollIntoView({block:"start",behavior:smooth?"smooth":"auto"});
+}catch(e){}}
+function check(t){try{
+  if(!document.body.contains(t)||document.activeElement!==t)return;
+  var sc=t.closest(".tab-content");if(!sc)return;
+  var d=box(t).getBoundingClientRect().top-sc.getBoundingClientRect().top-10;
+  if(Math.abs(d)>24)place(t,false);
+}catch(e){}}
+function focus(t){
+  timers.forEach(clearTimeout);timers=[];
   if(app)app.classList.add("sp-typing");
   if(t.tagName==="TEXTAREA"){t.style.maxHeight=Math.max(110,Math.round(vh()*0.45))+"px";t.style.overflowY="auto"}
-  (t.closest(".field")||t).scrollIntoView({block:"start",behavior:"auto"});
-}catch(e){}}
-function later(t){timers.forEach(clearTimeout);timers=[0,350,800].map(function(ms){return setTimeout(function(){place(t)},ms)})}
+  timers.push(setTimeout(function(){place(t,true)},340));
+  timers.push(setTimeout(function(){check(t)},1000));
+}
 function reset(){
   if(isSp(document.activeElement))return;
-  timers.forEach(clearTimeout);
+  timers.forEach(clearTimeout);timers=[];
   if(app)app.classList.remove("sp-typing");
   var x=document.getElementById("spInvText");if(x){x.style.maxHeight="";x.style.overflowY=""}
 }
-document.addEventListener("focusin",function(e){if(isSp(e.target))later(e.target)});
+document.addEventListener("focusin",function(e){if(isSp(e.target))focus(e.target)});
 document.addEventListener("focusout",function(){setTimeout(reset,250)});
 })();</script>
 
@@ -3293,6 +3380,8 @@ document.addEventListener("focusout",function(){setTimeout(reset,250)});
     }
     return j;
   }
+
+  window.__bfSendGarantie = sendGarantie;
 
   /* E-Mail-Knopf: ein Mail mit Status-Link, Hinweis zum Unterschreiben und Garantie-PDF im Anhang */
   async function sendLinkMail(orderId, mail, phone){
