@@ -2715,49 +2715,33 @@ document.addEventListener("click",function(e){
 })();</script>
 
 <script id="kbSponsorFit">(function(){
-/* Werbepartner (Formular + Einladung): Beim Tippen klappen Kopfzeile, Statistik und Reiter weich zusammen.
-   Das Feld wird nur dann bewegt, wenn es sonst verdeckt wäre. Beim Verlassen klappt alles weich zurück. */
-var SEL="#spForm,#spInv",app=document.getElementById("appScreen"),timer=null,rt=null;
-var CH="#appScreen .topbar,#appScreen .status-dashboard,#appScreen .tabs,#appScreen #tab-orders .section-head-row,#appScreen #ordersSeg";
-var CHT=CH.replace(/#appScreen /g,"#appScreen.sp-typing ");
+/* Werbepartner: Kopfzeile, Statistik, Reiter und Inhalt scrollen zusammen als eine Seite.
+   Nichts klappt ein oder springt. */
+var app=document.getElementById("appScreen");
+if(!app)return;
 var st=document.createElement("style");
-st.textContent=CH+"{max-height:260px;transition:max-height .32s cubic-bezier(.22,.68,.36,1),opacity .24s ease,padding .32s ease,margin .32s ease,border-width .32s ease}"+
- CHT+"{max-height:0!important;opacity:0;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;border-width:0!important;overflow:hidden!important;pointer-events:none}"+
- "#appScreen.sp-typing .tab-content{padding-top:8px!important}#appScreen .tab-content{transition:padding-top .32s ease}#spForm .field,#spInv .field{scroll-margin-top:10px}";
+st.textContent="#appScreen.sp-flow{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}"+
+  "#appScreen.sp-flow>*{flex-shrink:0}"+
+  "#appScreen.sp-flow>.tab-content.active{flex:1 0 auto!important;min-height:auto!important;overflow:visible!important}"+
+  "#spForm .field,#spInv .field{scroll-margin:80px 0}";
 document.head.appendChild(st);
-function isSp(t){return !!(t&&t.tagName&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&t.closest&&t.closest(SEL))}
-function vv(){return window.visualViewport}
-function vh(){var v=vv();return v?v.height:window.innerHeight}
-function bottomEdge(){var v=vv();return (v?v.offsetTop+v.height:window.innerHeight)-16}
-function box(t){return t.closest(".field")||t}
-function align(t){try{
-  if(document.activeElement!==t||!document.body.contains(t))return;
-  var sc=t.closest(".tab-content"),b=box(t).getBoundingClientRect(),top=(sc?sc.getBoundingClientRect().top:0)+6;
-  if(b.top>=top&&b.bottom<=bottomEdge())return;
-  box(t).scrollIntoView({block:"start",behavior:"smooth"});
-}catch(e){}}
-function onFocus(t){
-  clearTimeout(timer);clearTimeout(rt);
-  if(app)app.classList.add("sp-typing");
-  if(t.tagName==="TEXTAREA"){t.style.maxHeight=Math.max(110,Math.round(vh()*0.45))+"px";t.style.overflowY="auto"}
-  timer=setTimeout(function(){align(t)},380);
+function check(){
+  var b=document.getElementById("spBar"),an=!!(b&&b.offsetParent!==null);
+  if(an===app.classList.contains("sp-flow"))return;
+  app.classList.toggle("sp-flow",an);
+  if(!an)app.scrollTop=0;
 }
-function release(){
-  if(isSp(document.activeElement))return;
-  clearTimeout(timer);
-  if(app)app.classList.remove("sp-typing");
-  var x=document.getElementById("spInvText");if(x){x.style.maxHeight="";x.style.overflowY=""}
+setInterval(check,200);
+document.addEventListener("click",function(){setTimeout(check,0)});
+function show(t){
+  if(document.activeElement!==t)return;
+  var v=window.visualViewport,r=t.getBoundingClientRect(),oben=v?v.offsetTop:0,unten=oben+(v?v.height:window.innerHeight);
+  if(r.top<oben+8||r.bottom>unten-16)t.scrollIntoView({block:"center",behavior:"smooth"});
 }
-/* Beim Schliessen der Tastatur bleibt alles zugeklappt. Zurueck kommt der Kopfbereich erst,
-   wenn das Formular geschlossen wird oder man hochscrollt. */
-function offen(){return ["spForm","spInv"].some(function(i){var f=document.getElementById(i);return f&&f.offsetParent!==null})}
-setInterval(function(){if(app&&app.classList.contains("sp-typing")&&!offen())release()},250);
-var sy=0;
-document.addEventListener("touchstart",function(e){sy=e.touches[0].clientY},{passive:true});
-document.addEventListener("touchmove",function(e){
-  if(app&&app.classList.contains("sp-typing")&&e.touches[0].clientY-sy>20)release();
-},{passive:true});
-document.addEventListener("focusin",function(e){if(isSp(e.target))onFocus(e.target)});
+document.addEventListener("focusin",function(e){
+  var t=e.target;
+  if(t.closest&&t.closest("#spForm,#spInv")&&/^(INPUT|TEXTAREA)$/.test(t.tagName))setTimeout(function(){show(t)},400);
+});
 })();</script>
 
 <script>
