@@ -2168,7 +2168,7 @@ function renderOrderCardsInto(n,i){const __all=load(ORDERS_KEY,[]);i.forEach(s=>
           <button class="btn btn-ghost btn-sm" type="button" data-pdf="${esc(s.id)}">\u{1F4C4} Garantie-PDF</button>
           <button class="btn btn-ghost btn-sm" type="button" data-pdf-sms="${esc(s.id)}">\u2709\uFE0F Garantie per E-Mail</button>
         </div>
-        ${d?"":`<button class="btn btn-remind" type="button" data-sign-remind="${esc(s.id)}"><span class="br-ico">\u{1F514}</span><span class="br-txt">Garantieschein-Erinnerung senden</span>${s.signErinnerung?'<span class="br-cnt">'+s.signErinnerung.n+"\xD7</span>":""}</button>`}
+        ${d?"":`<button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;margin-top:10px" type="button" data-sign-remind="${esc(s.id)}"><span class="br-ico">\u{1F514}</span><span class="br-txt">Garantieschein-Erinnerung senden</span>${s.signErinnerung?'<span class="br-cnt">'+s.signErinnerung.n+"\xD7</span>":""}</button>`}
         <input type="file" id="signedFile-${esc(s.id)}" data-file-input="${esc(s.id)}" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none">
         <div class="upload-progress" id="uploadProgress-${esc(s.id)}" hidden>
           <div class="upload-progress-bar"><span></span></div>
@@ -2714,8 +2714,6 @@ document.addEventListener("click",function(e){
 });
 })();</script>
 
-<script id="signRemindBlau">(function(){var c=document.createElement("style");c.textContent=".order-file-box .btn.btn-remind{color:#fff!important;background:linear-gradient(135deg,var(--blue-light),var(--blue))!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:var(--glow-sm),inset 0 1px 0 rgba(255,255,255,.4)!important}.order-file-box .btn.btn-remind .br-cnt{background:rgba(255,255,255,.22);color:#fff}";document.head.appendChild(c)})();</script>
-
 <script id="kbSponsorFit">(function(){
 /* Werbepartner (Formular + Einladung): Beim Tippen klappen Kopfzeile, Statistik und Reiter weich zusammen.
    Das Feld wird nur dann bewegt, wenn es sonst verdeckt wäre. Beim Verlassen klappt alles weich zurück. */
@@ -2750,29 +2748,18 @@ function release(){
   if(app)app.classList.remove("sp-typing");
   var x=document.getElementById("spInvText");if(x){x.style.maxHeight="";x.style.overflowY=""}
 }
-/* Nach dem Schreiben bleibt die Ansicht stehen: das zuletzt benutzte Feld behaelt seine Position */
-var hold=0;
-function stopHold(){if(hold){cancelAnimationFrame(hold);hold=0}}
-function keepPlace(t){
-  stopHold();
-  var el=box(t),tab=t.closest(".tab-content");
-  var sc=tab&&/(auto|scroll)/.test(getComputedStyle(tab).overflowY)?tab:(document.scrollingElement||document.documentElement);
-  var y=el.getBoundingClientRect().top,end=Date.now()+1100,pad=parseFloat(getComputedStyle(sc).paddingBottom)||0;
-  (function step(){
-    if(!document.body.contains(el)||Date.now()>end){hold=0;return}
-    var d=el.getBoundingClientRect().top-y;
-    if(Math.abs(d)>0.5){
-      var fehlt=sc.scrollTop+d-(sc.scrollHeight-sc.clientHeight);
-      if(fehlt>0){pad+=fehlt;sc.style.paddingBottom=pad+"px"}
-      sc.scrollTop+=d;
-    }
-    hold=requestAnimationFrame(step);
-  })();
-}
-document.addEventListener("touchstart",stopHold,{passive:true});
-document.addEventListener("wheel",stopHold,{passive:true});
-document.addEventListener("focusin",function(e){if(isSp(e.target)){stopHold();onFocus(e.target)}});
-document.addEventListener("focusout",function(e){if(isSp(e.target))keepPlace(e.target);clearTimeout(rt);rt=setTimeout(release,300)});
+/* Beim Schliessen der Tastatur bleibt alles zugeklappt. Zurueck kommt der Kopfbereich erst,
+   wenn das Formular geschlossen wird oder man ganz oben nach unten wischt. */
+function offen(){return ["spForm","spInv"].some(function(i){var f=document.getElementById(i);return f&&f.offsetParent!==null})}
+setInterval(function(){if(app&&app.classList.contains("sp-typing")&&!offen())release()},250);
+var sy=0;
+document.addEventListener("touchstart",function(e){sy=e.touches[0].clientY},{passive:true});
+document.addEventListener("touchmove",function(e){
+  if(!app||!app.classList.contains("sp-typing")||e.touches[0].clientY-sy<60)return;
+  var tab=e.target.closest&&e.target.closest(".tab-content");
+  if(tab&&tab.scrollTop<=0&&(document.scrollingElement||document.documentElement).scrollTop<=0)release();
+},{passive:true});
+document.addEventListener("focusin",function(e){if(isSp(e.target))onFocus(e.target)});
 })();</script>
 
 <script>
