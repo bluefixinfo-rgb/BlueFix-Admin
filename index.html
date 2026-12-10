@@ -2749,15 +2749,13 @@ function release(){
   var x=document.getElementById("spInvText");if(x){x.style.maxHeight="";x.style.overflowY=""}
 }
 /* Beim Schliessen der Tastatur bleibt alles zugeklappt. Zurueck kommt der Kopfbereich erst,
-   wenn das Formular geschlossen wird oder man ganz oben nach unten wischt. */
+   wenn das Formular geschlossen wird oder man hochscrollt. */
 function offen(){return ["spForm","spInv"].some(function(i){var f=document.getElementById(i);return f&&f.offsetParent!==null})}
 setInterval(function(){if(app&&app.classList.contains("sp-typing")&&!offen())release()},250);
 var sy=0;
 document.addEventListener("touchstart",function(e){sy=e.touches[0].clientY},{passive:true});
 document.addEventListener("touchmove",function(e){
-  if(!app||!app.classList.contains("sp-typing")||e.touches[0].clientY-sy<60)return;
-  var tab=e.target.closest&&e.target.closest(".tab-content");
-  if(tab&&tab.scrollTop<=0&&(document.scrollingElement||document.documentElement).scrollTop<=0)release();
+  if(app&&app.classList.contains("sp-typing")&&e.touches[0].clientY-sy>20)release();
 },{passive:true});
 document.addEventListener("focusin",function(e){if(isSp(e.target))onFocus(e.target)});
 })();</script>
