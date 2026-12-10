@@ -2167,8 +2167,8 @@ function renderOrderCardsInto(n,i){const __all=load(ORDERS_KEY,[]);i.forEach(s=>
         <div class="order-edit-actions order-pdf-bottom">
           <button class="btn btn-ghost btn-sm" type="button" data-pdf="${esc(s.id)}">\u{1F4C4} Garantie-PDF</button>
           <button class="btn btn-ghost btn-sm" type="button" data-pdf-sms="${esc(s.id)}">\u2709\uFE0F Garantie per E-Mail</button>
-          ${d?"":`<button class="btn btn-remind" type="button" data-sign-remind="${esc(s.id)}"><span class="br-ico">\u{1F514}</span><span class="br-txt">Garantieschein-Erinnerung senden</span>${s.signErinnerung?'<span class="br-cnt">'+s.signErinnerung.n+"\xD7</span>":""}</button>`}
         </div>
+        ${d?"":`<button class="btn btn-remind" type="button" data-sign-remind="${esc(s.id)}"><span class="br-ico">\u{1F514}</span><span class="br-txt">Garantieschein-Erinnerung senden</span>${s.signErinnerung?'<span class="br-cnt">'+s.signErinnerung.n+"\xD7</span>":""}</button>`}
         <input type="file" id="signedFile-${esc(s.id)}" data-file-input="${esc(s.id)}" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none">
         <div class="upload-progress" id="uploadProgress-${esc(s.id)}" hidden>
           <div class="upload-progress-bar"><span></span></div>
@@ -2643,7 +2643,7 @@ if(vv)vv.addEventListener("resize",function(){var a=document.activeElement;if(a&
 })();</script>
 
 <script id="signRemind">(function(){
-var css=document.createElement("style");css.textContent=".order-edit-actions .btn-remind{flex:1 1 100%;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 18px;border-radius:999px;font-weight:700;font-size:15px;color:#fbbf24;background:linear-gradient(180deg,rgba(251,191,36,.16),rgba(251,191,36,.07));border:1px solid rgba(251,191,36,.45);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,box-shadow .2s ease}.order-edit-actions .btn-remind:active{transform:scale(.98);background:rgba(251,191,36,.24)}.btn-remind .br-ico{font-size:17px;line-height:1}.btn-remind .br-cnt{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(251,191,36,.2);color:#fde68a}";document.head.appendChild(css);
+var css=document.createElement("style");css.textContent=".order-file-box .btn.btn-remind{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;margin-top:10px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap;color:#fbbf24;background:linear-gradient(180deg,rgba(251,191,36,.16),rgba(251,191,36,.07));border:1px solid rgba(251,191,36,.45);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease}.order-file-box .btn.btn-remind:active{transform:scale(.98);background:rgba(251,191,36,.24)}.btn-remind .br-ico{font-size:17px;line-height:1}.btn-remind .br-cnt{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(251,191,36,.2);color:#fde68a}";document.head.appendChild(css);
 /* Erinnerung an Kunden, die den Garantieschein noch nicht unterschrieben haben (WhatsApp, SMS oder E-Mail mit PDF) */
 var cur=null,edited=false,busy=false;
 function $(id){return document.getElementById(id)}
