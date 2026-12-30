@@ -1,0 +1,30 @@
+workflows:
+  bluefix-unsigned-ipa:
+    name: BlueFix - unsigned IPA for ESign
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build BlueFix for iPhone (unsigned)
+        script: |
+          set -e
+          xcodebuild \
+            -project BlueFix.xcodeproj \
+            -scheme BlueFix \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package unsigned IPA
+        script: |
+          set -e
+          APP_PATH="build/Build/Products/Release-iphoneos/BlueFix.app"
+          test -d "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          /usr/bin/zip -r BlueFix-unsigned.ipa Payload
+    artifacts:
+      - BlueFix-unsigned.ipa
+      - build/**/*.app
