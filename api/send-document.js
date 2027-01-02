@@ -93,11 +93,11 @@ function buildMime({ from, to, subject, text, filename, pdf }) {
     "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
     b64lines(Buffer.from(textToHtml(text), "utf8")) + "\r\n" +
     "--" + alt + "--\r\n" +
-    "--" + boundary + "\r\n" +
+    (!pdf ? "" : "--" + boundary + "\r\n" +
     "Content-Type: application/pdf; name=\"" + encWord(filename) + "\"\r\n" +
     "Content-Transfer-Encoding: base64\r\n" +
     "Content-Disposition: attachment; filename=\"" + encWord(filename) + "\"\r\n\r\n" +
-    b64lines(pdf) + "\r\n" +
+    b64lines(pdf) + "\r\n") +
     "--" + boundary + "--\r\n";
   return head + "\r\n\r\n" + body;
 }
@@ -167,10 +167,11 @@ module.exports = async (req, res) => {
     if (subject.length < 3) return res.status(400).json({ ok: false, error: "Betreff fehlt" });
     if (text.length < 20 || text.length > 8000) return res.status(400).json({ ok: false, error: "Nachricht fehlt oder ist zu lang" });
     if (!/^[\w .()\-]{1,80}\.pdf$/i.test(filename)) filename = kind === "rechnung" ? "Rechnung.pdf" : "Garantieschein.pdf";
-    if (!pdfB64 || !/^[A-Za-z0-9+/=]+$/.test(pdfB64)) return res.status(400).json({ ok: false, error: "PDF fehlt" });
-    const pdf = Buffer.from(pdfB64, "base64");
-    if (pdf.length < 200 || pdf.length > MAX_PDF_BYTES) return res.status(400).json({ ok: false, error: "PDF ist leer oder zu gross (max. 3 MB)" });
-    if (pdf.slice(0, 4).toString("latin1") !== "%PDF") return res.status(400).json({ ok: false, error: "Die Datei ist kein PDF" });
+    const ohneAnhang = body.ohneAnhang === true && kind === "garantie" && !pdfB64;
+    if (!ohneAnhang && (!pdfB64 || !/^[A-Za-z0-9+/=]+$/.test(pdfB64))) return res.status(400).json({ ok: false, error: "PDF fehlt" });
+    const pdf = ohneAnhang ? null : Buffer.from(pdfB64, "base64");
+    if (pdf && (pdf.length < 200 || pdf.length > MAX_PDF_BYTES)) return res.status(400).json({ ok: false, error: "PDF ist leer oder zu gross (max. 3 MB)" });
+    if (pdf && pdf.slice(0, 4).toString("latin1") !== "%PDF") return res.status(400).json({ ok: false, error: "Die Datei ist kein PDF" });
 
     const path = `${COL}/${S.encodePath(token)}`;
     const r = await S.fsFetch(path);
