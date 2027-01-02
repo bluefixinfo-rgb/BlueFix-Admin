@@ -271,7 +271,7 @@ $('saveBtn').addEventListener('click', async () => {
   const code = $('codeVal').textContent;
   if (!code) return;
   const name = 'BlueFix-Rabattcode-' + code + '.txt';
-  const txt = 'BlueFix Handy Reparatur\r\n\r\nDein Rabattcode: ' + code + '\r\n10% Rabatt auf eine Reparatur – gilt nur 1 Mal.\r\nBitte den Code bei deiner Reparatur zeigen.\r\n\r\nWeierbuckstrasse 1, 8213 Neunkirch\r\n+41 76 229 91 82 · BlueFix.info@gmail.com\r\n';
+  const txt = 'BlueFix Handy Reparatur\r\n\r\nDein Rabattcode: ' + code + '\r\n10% Rabatt auf eine Reparatur – gilt nur 1 Mal.\r\nBitte den Code bei deiner Reparatur zeigen.\r\n\r\nWeierbuckstrasse 1, 8213 Neunkirch\r\n+41 76 706 90 27 · BlueFix.info@gmail.com\r\n';
   const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
   if (saveUrl) URL.revokeObjectURL(saveUrl);
   saveUrl = URL.createObjectURL(blob);
@@ -314,7 +314,7 @@ $('saveBtn').addEventListener('click', async () => {
 $('saveOpen').addEventListener('click', () => { /* Link öffnet die Datei direkt */ });
 $('saveText').addEventListener('focus', e => e.target.select());
 $('saveHelp').addEventListener('click', () => showSaveFallback(
-  'BlueFix Handy Reparatur\r\n\r\nDein Rabattcode: ' + $('codeVal').textContent + '\r\n10% Rabatt auf eine Reparatur – gilt nur 1 Mal.\r\nBitte den Code bei deiner Reparatur zeigen.\r\n\r\nWeierbuckstrasse 1, 8213 Neunkirch\r\n+41 76 229 91 82 · BlueFix.info@gmail.com\r\n',
+  'BlueFix Handy Reparatur\r\n\r\nDein Rabattcode: ' + $('codeVal').textContent + '\r\n10% Rabatt auf eine Reparatur – gilt nur 1 Mal.\r\nBitte den Code bei deiner Reparatur zeigen.\r\n\r\nWeierbuckstrasse 1, 8213 Neunkirch\r\n+41 76 706 90 27 · BlueFix.info@gmail.com\r\n',
   'BlueFix-Rabattcode-' + $('codeVal').textContent + '.txt'));
 ['email', 'tel'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); }));
 </script>
