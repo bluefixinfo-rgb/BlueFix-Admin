@@ -29,9 +29,15 @@ ref.get().then(d=>{const x=d.data();if(x&&x.gsUpload)return done();
  if(!x||!x.gs)return say("Der Garantieschein ist noch nicht bereit. Bitte in ein paar Minuten nochmals öffnen.");
  gs=x.gs;say(x.vorname+", bitte unterschreibe den Garantieschein für dein "+x.modell+".");$("steps").hidden=false
 }).catch(()=>say("Laden fehlgeschlagen. Bitte Internetverbindung prüfen."));
-$("dl").onclick=async()=>{try{const q=await files.where("fileId","==",gs.fileId).get();
- const bytes=q.docs.map(d=>d.data()).sort((a,b)=>a.index-b.index).map(c=>Uint8Array.from(atob(c.data),ch=>ch.charCodeAt(0)));
- location.href=URL.createObjectURL(new Blob(bytes,{type:"application/pdf"}))}catch(e){alert("Öffnen fehlgeschlagen. Bitte nochmals versuchen.")}};
+let url;
+const part=async i=>{const d=await files.doc(gs.fileId+"_"+i).get();if(!d.exists)throw{code:"teil-"+i+"-fehlt"};return d.data()};
+$("dl").onclick=async()=>{const k=$("dl");if(url)return void(location.href=url);
+ k.disabled=true;k.textContent="Wird geladen …";
+ try{const first=await part(0),all=[first];for(let i=1;i<first.total;i++)all.push(await part(i));
+  url=URL.createObjectURL(new Blob(all.map(c=>Uint8Array.from(atob(c.data),ch=>ch.charCodeAt(0))),{type:"application/pdf"}));
+  k.textContent="PDF anzeigen"}
+ catch(e){k.textContent="Nochmals versuchen";alert("Öffnen fehlgeschlagen ("+(e.code||e.message)+")")}
+ k.disabled=false};
 $("f").onchange=()=>$("up").disabled=!$("f").files[0];
 $("up").onclick=async()=>{const f=$("f").files[0];if(f.size>10*1048576)return alert("Maximal 10 MB.");
  $("up").disabled=true;$("up").textContent="Wird gesendet …";
