@@ -9,14 +9,17 @@ button,input{width:100%;box-sizing:border-box;margin-top:8px;font:inherit}
 button{padding:14px;border:0;border-radius:12px;background:#2f7bf0;color:#fff;font-weight:600}
 button:disabled{opacity:.45}
 input{padding:12px;border:1px dashed #2f4a75;border-radius:12px;color:#c6cee3}
+canvas{display:block;width:100%;margin-top:10px;border-radius:8px;background:#fff}
+[hidden]{display:none!important}
 </style></head><body><main>
 <h1>Dein Garantieschein</h1><p id="info">Wird geladen …</p>
 <ol id="steps" hidden>
-<li>Garantieschein öffnen.<button id="dl">Garantieschein öffnen</button></li>
+<li>Garantieschein öffnen.<button id="dl">Garantieschein öffnen</button><div id="view"></div><button id="save" hidden>Speichern oder teilen</button></li>
 <li>Unterschreiben: ausdrucken oder direkt am Handy mit der Markieren-Funktion.</li>
 <li>Unterschriebene Datei oder Foto hochladen.<input type="file" id="f" accept="application/pdf,image/jpeg,image/png"><button id="up" disabled>An BlueFix senden</button></li>
 </ol>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script>
@@ -27,17 +30,23 @@ const done=()=>{$("steps").hidden=true;say("Danke! Dein unterschriebener Garanti
 let gs;
 ref.get().then(d=>{const x=d.data();if(x&&x.gsUpload)return done();
  if(!x||!x.gs)return say("Der Garantieschein ist noch nicht bereit. Bitte in ein paar Minuten nochmals öffnen.");
- gs=x.gs;say(x.vorname+", bitte unterschreibe den Garantieschein für dein "+x.modell+".");$("steps").hidden=false
+ gs=x.gs;say(x.vorname+", bitte unterschreibe den Garantieschein für dein "+x.modell+".");$("steps").hidden=false;load().catch(()=>{})
 }).catch(()=>say("Laden fehlgeschlagen. Bitte Internetverbindung prüfen."));
-let url;
+let pdf;
+const load=()=>pdf||(pdf=(async()=>{const first=await part(0),all=[first];for(let i=1;i<first.total;i++)all.push(await part(i));
+ return new File(all.map(c=>Uint8Array.from(atob(c.data),ch=>ch.charCodeAt(0))),"Garantieschein.pdf",{type:"application/pdf"})})().catch(e=>{pdf=null;throw e}));
 const part=async i=>{const d=await files.doc(gs.fileId+"_"+i).get();if(!d.exists)throw{code:"teil-"+i+"-fehlt"};return d.data()};
-$("dl").onclick=async()=>{const k=$("dl");if(url)return void(location.href=url);
- k.disabled=true;k.textContent="Wird geladen …";
- try{const first=await part(0),all=[first];for(let i=1;i<first.total;i++)all.push(await part(i));
-  url=URL.createObjectURL(new Blob(all.map(c=>Uint8Array.from(atob(c.data),ch=>ch.charCodeAt(0))),{type:"application/pdf"}));
-  k.textContent="PDF anzeigen"}
- catch(e){k.textContent="Nochmals versuchen";alert("Öffnen fehlgeschlagen ("+(e.code||e.message)+")")}
+let file;
+$("dl").onclick=async()=>{const k=$("dl"),v=$("view");k.disabled=true;
+ try{file=await load();
+  if(!v.childElementCount){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+   const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
+   for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;v.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}}
+  $("save").hidden=false}
+ catch(e){v.textContent="";alert("Öffnen fehlgeschlagen ("+(e.code||e.message)+")")}
  k.disabled=false};
+$("save").onclick=()=>{if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file]}).catch(()=>{});
+ const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
 $("f").onchange=()=>$("up").disabled=!$("f").files[0];
 $("up").onclick=async()=>{const f=$("f").files[0];if(f.size>10*1048576)return alert("Maximal 10 MB.");
  $("up").disabled=true;$("up").textContent="Wird gesendet …";
