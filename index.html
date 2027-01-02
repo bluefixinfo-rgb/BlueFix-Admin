@@ -3420,6 +3420,8 @@ document.addEventListener("focusin",function(e){
   /* Alle Auftrags-Mails: direkt von BlueFix, im Tabellen-Design, mit Garantieschein als PDF */
   var busy = {};
   window.__bfMail = async function(orderId, to, subject, main, fallback, done){
+    /* Reparatur/Fertig verschickt status-notify (inkl. Bewertungs-Mail) */
+    if(fallback && /^Ihr Gerät ist (fertig|jetzt in Reparatur)/.test(subject)){ fallback(); return; }
     var key = orderId + subject;
     if(busy[key]) return;
     busy[key] = true;
@@ -3437,7 +3439,7 @@ document.addEventListener("focusin",function(e){
       if(det && text.indexOf(det) >= 0) text = text.replace(det, "\n\nAUFTRAG\n──────────────────────────\n" + det.trim());
       var name = [d.vorname, d.nachname].filter(Boolean).join(" ");
       var body = "Guten Tag " + name + ",\n\n" + text + "\n\nBei Fragen erreichen Sie uns unter 076 706 90 27 oder per Antwort auf diese E-Mail.";
-      var r = await notifyFetch({ method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ token: d.statusToken, kind: "garantie", subject: subject, text: body }) }, "/api/send-document");
+      var r = await notifyFetch({ method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ token: d.statusToken, kind: "garantie", subject: subject, text: body, ohneAnhang: true }) }, "/api/send-document");
       var j = {}; try{ j = JSON.parse(await r.text()); }catch(e){}
       if(j.ok && j.skipped === "gerade erst gesendet"){ bfToast("\u2139\uFE0F Gerade erst gesendet, bitte kurz warten und nochmals senden", true); return; }
       if(!j.sent) throw new Error(j.error || j.skipped || ("HTTP " + r.status));
@@ -3446,7 +3448,7 @@ document.addEventListener("focusin",function(e){
       document.getElementById("statusModal").classList.remove("show");
     }catch(err){
       console.warn("E-Mail-Versand:", err);
-      bfToast("\u26A0\uFE0F Direktversand ohne Anhang nicht möglich, Ersatzweg wird benutzt", true);
+      bfToast("\u26A0\uFE0F Direktversand fehlgeschlagen, Ersatzweg wird benutzt", true);
       if(fallback) fallback();
     }finally{ busy[key] = false; ui(); }
   };
