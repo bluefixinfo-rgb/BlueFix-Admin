@@ -15,7 +15,7 @@ function reviewMail(d) {
       `${anrede}\n\n${geraet} wurde vor ein paar Tagen bei uns repariert. Wir hoffen, es funktioniert einwandfrei.\n\n` +
       `Über eine kurze Bewertung auf Google würden wir uns sehr freuen. Sie hilft uns weiter und unterstützt auch andere Kunden bei ihrer Entscheidung.\n\n` +
       `⭐ Jetzt bewerten:\n${S.REVIEW_URL}\n\n` +
-      `Falls etwas nicht in Ordnung ist, melden Sie sich bitte direkt bei uns (076 229 91 82). Wir kümmern uns darum.` + S.MAIL_FOOTER
+      `Falls etwas nicht in Ordnung ist, melden Sie sich bitte direkt bei uns (076 706 90 27). Wir kümmern uns darum.` + S.MAIL_FOOTER
   };
 }
 
