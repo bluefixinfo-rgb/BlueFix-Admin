@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>BlueFix – Garantieschein unterschreiben</title>
+<style>
+body{margin:0;background:#060b14;color:#f2f6fd;font:16px/1.5 system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:28px 18px}h1{font-size:23px;margin:0 0 6px}p{color:#92a2bf}
+ol{padding-left:20px}li{margin-bottom:24px}
+button,input{width:100%;box-sizing:border-box;margin-top:8px;font:inherit}
+button{padding:14px;border:0;border-radius:12px;background:#2f7bf0;color:#fff;font-weight:600}
+button:disabled{opacity:.45}
+input{padding:12px;border:1px dashed #2f4a75;border-radius:12px;color:#c6cee3}
+</style></head><body><main>
+<h1>Dein Garantieschein</h1><p id="info">Wird geladen …</p>
+<ol id="steps" hidden>
+<li>Garantieschein öffnen.<button id="dl">Garantieschein öffnen</button></li>
+<li>Unterschreiben: ausdrucken oder direkt am Handy mit der Markieren-Funktion.</li>
+<li>Unterschriebene Datei oder Foto hochladen.<input type="file" id="f" accept="application/pdf,image/jpeg,image/png"><button id="up" disabled>An BlueFix senden</button></li>
+</ol>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCKLqJ-YW_PQ0MRFHQLMZaKWaPc28ScSE8",authDomain:"bluefix-2255.firebaseapp.com",projectId:"bluefix-2255",storageBucket:"bluefix-2255.firebasestorage.app",messagingSenderId:"317301627140",appId:"1:317301627140:web:cc37ea8ca5d7a8caf71851"});
+const db=firebase.firestore(),$=i=>document.getElementById(i),t=new URLSearchParams(location.search).get("t")||"",
+ref=db.collection("bluefix_status").doc(t||"x"),files=db.collection("bluefix_signed_file_chunks"),say=m=>$("info").textContent=m;
+const done=()=>{$("steps").hidden=true;say("Danke! Dein unterschriebener Garantieschein ist bei uns. Jetzt bestellen wir das Ersatzteil.")};
+let gs;
+ref.get().then(d=>{const x=d.data();if(x&&x.gsUpload)return done();
+ if(!x||!x.gs)return say("Der Garantieschein ist noch nicht bereit. Bitte in ein paar Minuten nochmals öffnen.");
+ gs=x.gs;say(x.vorname+", bitte unterschreibe den Garantieschein für dein "+x.modell+".");$("steps").hidden=false
+}).catch(()=>say("Laden fehlgeschlagen. Bitte Internetverbindung prüfen."));
+$("dl").onclick=async()=>{try{const q=await files.where("fileId","==",gs.fileId).get();
+ const bytes=q.docs.map(d=>d.data()).sort((a,b)=>a.index-b.index).map(c=>Uint8Array.from(atob(c.data),ch=>ch.charCodeAt(0)));
+ location.href=URL.createObjectURL(new Blob(bytes,{type:"application/pdf"}))}catch(e){alert("Öffnen fehlgeschlagen. Bitte nochmals versuchen.")}};
+$("f").onchange=()=>$("up").disabled=!$("f").files[0];
+$("up").onclick=async()=>{const f=$("f").files[0];if(f.size>10*1048576)return alert("Maximal 10 MB.");
+ $("up").disabled=true;$("up").textContent="Wird gesendet …";
+ try{const b=new Uint8Array(await f.arrayBuffer()),S=700*1024,n=Math.ceil(b.length/S),id="kunde_"+t+"_"+Date.now();
+  for(let i=0;i<n;i++){let bin="";const p=b.subarray(i*S,(i+1)*S);for(let k=0;k<p.length;k+=32768)bin+=String.fromCharCode(...p.subarray(k,k+32768));
+   await files.doc(id+"_"+i).set({fileId:id,index:i,total:n,data:btoa(bin),updatedAt:Date.now(),updatedBy:"kunde"})}
+  await ref.set({gsUpload:{remoteId:id,name:f.name,type:f.type,size:f.size,at:Date.now()}},{merge:true});done()
+ }catch(e){$("up").disabled=false;$("up").textContent="An BlueFix senden";alert("Senden fehlgeschlagen. Bitte nochmals versuchen.")}};
+</script></body></html>
