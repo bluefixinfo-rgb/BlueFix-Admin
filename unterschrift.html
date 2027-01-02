@@ -18,8 +18,6 @@ input{padding:14px;border:1px dashed #2f4a75;border-radius:14px;color:#c6cee3;ba
 canvas{display:block;width:100%;margin-top:12px;border-radius:10px;background:#fff}
 .ok{width:76px;height:76px;margin:4px auto 16px;border-radius:50%;background:#3ec28a;color:#06140d;font:700 40px/76px sans-serif;text-align:center;animation:pop .45s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes pop{from{transform:scale(0)}}
-.flow{margin-top:20px}.flow div{padding:12px 0;border-top:1px solid #1f2e47;color:#92a2bf}.flow div::before{content:"○";margin-right:12px}
-.flow .now{color:#f2f6fd;font-weight:600}.flow .now::before{content:"●";color:#6aaeff}.flow .was{color:#f2f6fd}.flow .was::before{content:"✓";color:#3ec28a}
 [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){.ok{animation:none}}
 </style></head><body><main>
 <header><img src="logo-header.png" alt="BlueFix Handy Reparatur" onerror="this.outerHTML='Blue<b>Fix</b>'"></header>
@@ -31,7 +29,6 @@ canvas{display:block;width:100%;margin-top:12px;border-radius:10px;background:#f
 <li>Unterschreiben: auf «Markieren» tippen, im Fenster unten «Markieren» wählen, unterschreiben und die Datei sichern.</li>
 <li>Unterschriebene Datei oder Foto hochladen.<input type="file" id="f" accept="application/pdf,image/jpeg,image/png"><button id="up" disabled>An BlueFix senden</button></li>
 </ol>
-<div class="flow" id="flow" hidden><div class="was">Garantieschein unterschrieben</div><div class="now">Ersatzteil wird bestellt</div><div>Gerät annehmen</div><div>Reparatur</div></div>
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -41,7 +38,7 @@ canvas{display:block;width:100%;margin-top:12px;border-radius:10px;background:#f
 firebase.initializeApp({apiKey:"AIzaSyCKLqJ-YW_PQ0MRFHQLMZaKWaPc28ScSE8",authDomain:"bluefix-2255.firebaseapp.com",projectId:"bluefix-2255",storageBucket:"bluefix-2255.firebasestorage.app",messagingSenderId:"317301627140",appId:"1:317301627140:web:cc37ea8ca5d7a8caf71851"});
 const db=firebase.firestore(),$=i=>document.getElementById(i),t=new URLSearchParams(location.search).get("t")||"",
 ref=db.collection("bluefix_status").doc(t||"x"),files=db.collection("bluefix_signed_file_chunks"),say=m=>$("info").textContent=m;
-const done=()=>{$("steps").hidden=true;$("ok").hidden=$("flow").hidden=false;$("title").textContent="Vielen Dank!";say("Dein unterschriebener Garantieschein ist bei uns angekommen. Wir melden uns bei dir.");scrollTo(0,0)};
+const done=()=>{$("steps").hidden=true;$("ok").hidden=false;$("title").textContent="Vielen Dank!";say("Dein unterschriebener Garantieschein ist bei uns angekommen. Wir melden uns bei dir.");scrollTo(0,0)};
 let gs;
 ref.get().then(d=>{const x=d.data();if(x&&x.gsUpload)return done();
  if(!x||!x.gs)return say("Der Garantieschein ist noch nicht bereit. Bitte in ein paar Minuten nochmals öffnen.");

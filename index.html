@@ -1200,7 +1200,7 @@ body:not([data-bf-user="jerome"]) #tab-bestellseiten #bsAdd,body:not([data-bf-us
 .card-more > .ord-grid{margin:0 0 14px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,0.03);}
 .card-more > .status-select{margin-top:2px;}
 .card-more > .inv-paid{margin-top:12px;}
-.order-pdf-bottom{display:grid !important; grid-template-columns:1fr 1fr; gap:8px;}
+.order-pdf-bottom{display:grid !important; grid-template-columns:1fr; gap:8px;}
 .order-pdf-bottom .btn{min-width:0 !important; padding:10px 6px; font-size:12.5px; line-height:1.25;}
 .termin-card .inv-paid{margin-top:0;}
 .inv-chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px;}
@@ -2198,7 +2198,7 @@ function renderOrderCardsInto(n,i){const __all=load(ORDERS_KEY,[]);i.forEach(s=>
         </div>
         <div class="order-edit-actions order-pdf-bottom">
           <button class="btn btn-ghost btn-sm" type="button" data-pdf="${esc(s.id)}">\u{1F4C4} Garantie-PDF</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-pdf-sms="${esc(s.id)}">\u2709\uFE0F Garantie per E-Mail</button>
+          
         </div>
         ${d?"":`<button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;margin-top:10px" type="button" data-sign-remind="${esc(s.id)}"><span class="br-ico">\u{1F514}</span><span class="br-txt">Garantieschein-Erinnerung senden</span>${s.signErinnerung?'<span class="br-cnt">'+s.signErinnerung.n+"\xD7</span>":""}</button>`}
         <input type="file" id="signedFile-${esc(s.id)}" data-file-input="${esc(s.id)}" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none">
@@ -2389,7 +2389,7 @@ BlueFix`;logActivity("\u{1F517}","den "+(s?"\xDCberweisungs":"Twint-Zahlungs")+"
   </div>`,n.innerHTML=t,document.getElementById("invoiceDetailModal").classList.add("show"),document.getElementById("invDetailPdf").addEventListener("click",()=>invoiceOpenPdf(e.id)),document.getElementById("invDetailSend").addEventListener("click",()=>invoiceSharePdf(e.id)),document.getElementById("invDetailTogglePaid").addEventListener("click",()=>{const i=load(INVOICES_KEY,[]),l=i.find(s=>s.id===e.id);l&&(l.bezahlt=!l.bezahlt,l.bezahlt?l.paidAt=Date.now():delete l.paidAt,delete l.autoBezahlt,l.bezahlt||invResetPayConfirm(l),save(INVOICES_KEY,i),logInvoiceState(l,l.bezahlt),renderInvoices(),showInvoiceDetail(l))})}document.getElementById("invDetailClose").addEventListener("click",()=>document.getElementById("invoiceDetailModal").classList.remove("show"));const STATUS_COLLECTION="bluefix_status",REP_LABELS={angenommen:"Angenommen",reparatur:"In Reparatur",fertig:"Fertig"};function newStatusToken(){const e=new Uint8Array(16);return crypto.getRandomValues(e),Array.from(e,n=>n.toString(16).padStart(2,"0")).join("")}const STATUS_BASE="https://blue-fix.ch/reparatur";function statusUrl(e){return STATUS_BASE+"?t="+e}const PAY_BASE=STATUS_BASE.replace(/reparatur\/?$/,"zahlung");function payUrl(e){return PAY_BASE+"?t="+e}const PARTS_BASE=STATUS_BASE.replace(/reparatur\/?$/,"ersatzteil.html");function partsUrl(e){return PARTS_BASE+"?t="+e}function trackUrl(e){const n=String(e||"").trim();return/^https?:\/\//i.test(n)?n:"https://www.post.ch/swisspost-tracking?formattedParcelCodes="+encodeURIComponent(n.replace(/\s+/g,""))}function publishStatus(e){if(!fbReady||!fbDb||!e||!e.statusToken)return Promise.resolve();const _D=firebase.firestore.FieldValue.delete(),_em=String(e.email||"").trim().toLowerCase(),_t9=String(e.telefon||"").replace(/\D/g,"").slice(-9);return fbDb.collection(STATUS_COLLECTION).doc(e.statusToken).set({vorname:e.vorname||"",nachname:e.nachname||"",modell:e.modell||"",auftrag:e.auftrag||"",status:e.repStatus||"angenommen",updatedAt:e.statusUpdatedAt||Date.now(),email:_em||_D,tel9:_t9.length>=9?_t9:_D,sendungsnr:e.sendungsnr||_D,zugestellt:e.zugestellt||_D},{merge:!0}).catch(n=>console.warn("Status konnte nicht ver\xF6ffentlicht werden:",n))}function removeStatusDoc(e){!fbReady||!fbDb||!e||!e.statusToken||fbDb.collection(STATUS_COLLECTION).doc(e.statusToken).delete().catch(n=>console.warn("Status-Dokument nicht gel\xF6scht:",n))}const statusWatch={};function syncStatusWatchers(){if(!fbReady||!fbDb)return;const e=Date.now(),n={};load(ORDERS_KEY,[]).forEach(t=>{t.typ==="kunde"&&t.statusToken&&t.repStatus==="fertig"&&!t.sendungsnr&&e-(t.statusUpdatedAt||0)<60*864e5&&(n[t.statusToken]=1)}),Object.keys(statusWatch).forEach(t=>{n[t]||(statusWatch[t](),delete statusWatch[t])}),Object.keys(n).forEach(t=>{statusWatch[t]||(statusWatch[t]=fbDb.collection(STATUS_COLLECTION).doc(t).onSnapshot(i=>{const l=i.exists&&i.data().wunsch;if(!l)return;const s=load(ORDERS_KEY,[]),a=s.find(o=>o.statusToken===t);if(!a)return;const c=JSON.stringify(a.wunsch||null)===JSON.stringify(l);c||(a.wunsch=l,save(ORDERS_KEY,s),renderOrders());const d=load("bluefix_wish_seen",{});d[t]!==l.at&&(d[t]=l.at,save("bluefix_wish_seen",d),c||notifyOther("BlueFix \u2013 Kundenwunsch",(a.vorname||"Kunde")+": "+(l.art==="post"?"Versand per Post":"Abholung bei BlueFix"),"wish-"+t))},i=>console.warn("Status-Watcher:",i)))})}function ensureStatus(e){const n=load(ORDERS_KEY,[]),t=n.find(i=>i.id===e);return!t||t.typ!=="kunde"?null:((!t.statusToken||!t.repStatus)&&(t.statusToken||(t.statusToken=newStatusToken()),t.repStatus||(t.repStatus="angenommen"),t.statusUpdatedAt||(t.statusUpdatedAt=Date.now()),save(ORDERS_KEY,n)),publishStatus(t),t)}function bfToast(m,bad){let d=document.getElementById("bfToast");const H="translate(-50%,-26px) scale(.96)",S="translate(-50%,0) scale(1)";d||(d=document.createElement("div"),d.id="bfToast",d.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:"+H+";width:max-content;max-width:min(92vw,420px);box-sizing:border-box;z-index:99999;padding:13px 18px;border-radius:16px;font:600 14px/1.35 Inter,system-ui,sans-serif;color:#fff;text-align:center;white-space:pre-line;border:1px solid rgba(255,255,255,.2);box-shadow:0 12px 32px rgba(0,0,0,.45),0 0 18px rgba(30,111,239,.5),inset 0 1px 0 rgba(255,255,255,.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);transition:opacity .28s ease,transform .34s cubic-bezier(.2,.9,.3,1.15);opacity:0;pointer-events:none",document.body.appendChild(d)),d.textContent=m,d.style.background=bad?"linear-gradient(135deg,rgba(194,58,58,.96),rgba(150,36,48,.96))":"linear-gradient(135deg,rgba(74,156,255,.96),rgba(30,111,239,.96))",d.getBoundingClientRect(),d.style.opacity="1",d.style.transform=S,clearTimeout(d._t),d._t=setTimeout(()=>{d.style.opacity="0",d.style.transform=H},Math.max(4200,Math.min(9e3,2200+String(m).length*55)))}
 const NOTIFY_PATH="/api/status-notify",NOTIFY_BUILD="v8";function notifyUrls(P){P=P||NOTIFY_PATH;const u=[];try{/^https?:$/.test(location.protocol)&&u.push(location.origin+P)}catch(e){}["https://blue-fix.ch","https://www.blue-fix.ch"].forEach(b=>{u.indexOf(b+P)<0&&u.push(b+P)});return u}async function notifyFetch(e,P){const f=[];for(const u of notifyUrls(P)){try{return await fetch(u,e)}catch(t){f.push(u.replace("https://","").replace(P||NOTIFY_PATH,"")+": "+(t&&t.message||t))}}throw new Error("NET["+NOTIFY_BUILD+"] "+f.join(" | "))}
 async function notifyStatusMailServer(o,n){if(!o||n!=="reparatur"&&n!=="fertig")return;const who=[o.vorname,o.nachname].filter(Boolean).join(" ");if(!/^\S+@\S+\.\S+$/.test(String(o.email||"").trim())){bfToast("\u26A0\uFE0F Keine E-Mail-Adresse hinterlegt",!0);return}try{bfToast("Wird gesendet\u2026");await publishStatus(o);const r=await notifyFetch({method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token:o.statusToken,status:n})}),_t=await r.text(),j=(()=>{try{return JSON.parse(_t)}catch(x){return{}}})();if(j&&j.sent){bfLogSentId(o.id,"status_"+n,"mail");logActivity("\u{1F4E7}",who+" wurde per E-Mail benachrichtigt ("+REP_LABELS[n]+")"),bfToast("\u2705 "+(n==="fertig"?"Ger\xE4t ist fertig":REP_LABELS[n])+" gesendet")}else if(j&&j.ok&&j.skipped==="bereits gesendet")bfToast("\u2139\uFE0F Bereits gesendet");else if(j&&j.ok)bfToast("\u26A0\uFE0F Nicht benachrichtigt: "+(j.skipped||"unbekannt"),!0);else throw new Error(j&&j.error||"HTTP "+r.status+" "+String(_t).replace(/\s+/g," ").slice(0,140))}catch(e){console.warn("Benachrichtigung fehlgeschlagen:",e),bfToast("\u26A0\uFE0F Benachrichtigung fehlgeschlagen: "+String(e&&e.message||e).slice(0,200),!0)}}
-async function notifyStatusMail(o,n){if(!o||n!=="reparatur"&&n!=="fertig")return;const to=String(o.email||"").trim();if(!/^\S+@\S+\.\S+$/.test(to)){bfToast("\u26A0\uFE0F Keine E-Mail-Adresse hinterlegt",!0);return}const x=Object.assign({},o,{repStatus:n,sendungsnr:"",zugestellt:""}),sub=n==="fertig"?"Ihr Gerät ist fertig – Abholung oder Post?":"Ihr Gerät ist jetzt in Reparatur";window.__bfMail(o.id,to,sub,statusMessageSie(x,statusUrl(o.statusToken)),function(){notifyStatusMailServer(o,n)},function(){bfLogSentId(o.id,"status_"+n,"mail")})}function setRepStatus(e,n){const t=load(ORDERS_KEY,[]),i=t.find(l=>l.id===e);!i||!REP_LABELS[n]||(!i.signedFile&&(n==="fertig"||n==="reparatur"&&(i.repStatus||"angenommen")==="angenommen")?alert("Bitte zuerst den unterschriebenen Garantieschein hochladen."):(i.statusToken||(i.statusToken=newStatusToken()),((i.repStatus||"angenommen")!==n||!i.statusUpdatedAt)&&((i.repStatus||"angenommen")!==n&&(logActivity("\u{1F4F1}","den Reparaturstatus von "+i.vorname+" "+i.nachname+" auf \u201E"+REP_LABELS[n]+"\u201C gesetzt"),window.__bfN=1),i.repStatus=n,i.statusUpdatedAt=Date.now(),i.updatedBy=currentUser(),i.updatedAt=Date.now(),save(ORDERS_KEY,t)),publishStatus(i),renderOrders(),window.__bfN&&(window.__bfN=0,notifyStatusMail(i,n))))}function resetWish(e){const n=load(ORDERS_KEY,[]),t=n.find(i=>i.id===e);t&&(delete t.wunsch,t.updatedBy=currentUser(),t.updatedAt=Date.now(),save(ORDERS_KEY,n),fbReady&&t.statusToken&&fbDb.collection(STATUS_COLLECTION).doc(t.statusToken).set({wunsch:firebase.firestore.FieldValue.delete()},{merge:!0}).catch(i=>{console.warn("Auswahl konnte nicht zur\xFCckgesetzt werden:",i),alert("Zur\xFCcksetzen hat nicht geklappt. Bitte Internetverbindung pr\xFCfen und nochmals versuchen.")}),logActivity("\u21A9\uFE0F","die Auswahl (Abholung/Post) von "+t.vorname+" "+t.nachname+" zur\xFCckgesetzt"),renderOrders())}function markDelivered(e){const n=load(ORDERS_KEY,[]),t=n.find(i=>i.id===e);!t||!t.sendungsnr||(t.zugestellt=Date.now(),t.statusUpdatedAt=Date.now(),t.updatedBy=currentUser(),t.updatedAt=Date.now(),save(ORDERS_KEY,n),publishStatus(t),logActivity("\u{1F4EC}","das Paket von "+t.vorname+" "+t.nachname+" als angekommen markiert"),renderOrders(),openStatusModal(e,"delivered"))}function undoDelivered(e){const n=load(ORDERS_KEY,[]),t=n.find(i=>i.id===e);t&&(delete t.zugestellt,t.statusUpdatedAt=Date.now(),t.updatedBy=currentUser(),t.updatedAt=Date.now(),save(ORDERS_KEY,n),publishStatus(t),logActivity("\u21A9\uFE0F","die Zustellung von "+t.vorname+" "+t.nachname+" zur\xFCckgenommen"),renderOrders())}function aiConfirmSent(e){if(!e)return!1;if(e.bestaetigtGesendet)return!0;if(!e.fromAiOrder)return!1;const q=load(AI_ORDERS_KEY,[]).find(x=>x&&x.id===e.fromAiOrder);return!!q&&(!!q.mailGesendet||!q.nr)}function repBoxHtml(e){const n=e.repStatus||"angenommen",t=e.wunsch,i=Object.entries(REP_LABELS).map(([m,g])=>n==="fertig"&&m!=="fertig"?`<button type="button" class="rep-step" data-rep-back="${esc(e.id)}|${m}">${g}</button>`:`<button type="button" class="rep-step view-only${n===m?" on":""}${n===m&&m==="fertig"?" done":""}" tabindex="-1" aria-disabled="true">${g}</button>`).join("");let l="";e.sendungsnr?l=`<div class="rep-info">\u{1F4E6} Versendet \xB7 Sendungsnr. <b>${esc(e.sendungsnr)}</b></div>`+(e.zugestellt?`<div class="rep-info">\u{1F4EC} <b>Paket ist angekommen</b> \xB7 ${esc(fmtTime(e.zugestellt))}</div>`:""):t&&t.art==="post"?l=`<div class="rep-info">\u{1F4E6} <b>Kunde w\xFCnscht Versand per Post</b><br>${esc(t.name)}<br>${esc(t.strasse)}<br>${esc(t.plz)} ${esc(t.ort)}${t.land&&t.land!=="Schweiz"?"<br>"+esc(t.land):""}</div>`:t&&t.art==="abholen"&&(l='<div class="rep-info">\u{1F3EC} <b>Kunde holt das Ger\xE4t bei BlueFix ab</b></div>'),t&&(t.changes||0)>=1&&(l+='<div class="rep-info">\u{1F512} Kunde hat seine Auswahl schon ge\xE4ndert \u2013 weitere \xC4nderungen sind gesperrt.</div>'),e.teile&&e.teile.at&&(l+=`<div class="rep-info">\u{1F529} <b>Ersatzteile gemeldet</b> \xB7 ${esc(fmtTime(e.teile.at))}${e.teile.text?'<br><span style="opacity:.8;">'+esc(e.teile.text)+"</span>":""}${e.teile.eta?'<br><span style="opacity:.8;">\u{1F4C5} Ankunft: '+esc(ptFmtDate(e.teile.eta))+"</span>":""}${e.teile.fotoCount>1?'<br><span style="opacity:.8;">\u{1F4F7} '+e.teile.fotoCount+" Fotos</span>":""}<br>${e.teile.bestaetigtAt?"\u2705 <b>Kunde hat best\xE4tigt</b> \xB7 "+esc(fmtTime(e.teile.bestaetigtAt)):"\u23F3 Kunde hat noch nicht best\xE4tigt"}</div>`);const s=aiConfirmSent(e),a=!!(e.teile&&e.teile.at&&e.teile.gesendet!==false),c=!!e.statusLinkSent,d=n==="angenommen"&&!(s&&e.signedFile),o=n==="angenommen"&&!(s&&a&&e.teilDaAt),u=n==="angenommen"&&!(s&&a&&c&&e.signedFile),r=s&&a&&c?"Bitte zuerst den unterschriebenen Garantieschein hochladen.":s?a?"Bitte zuerst den Status-Link an den Kunden schicken.":"Bitte zuerst \xABErsatzteil bestellt\xBB an den Kunden melden.":"Bitte zuerst die Best\xE4tigung an den Kunden senden.";return`<div class="rep-box">
+async function notifyStatusMail(o,n){if(!o||n!=="reparatur"&&n!=="fertig")return;const to=String(o.email||"").trim();if(!/^\S+@\S+\.\S+$/.test(to)){bfToast("\u26A0\uFE0F Keine E-Mail-Adresse hinterlegt",!0);return}const x=Object.assign({},o,{repStatus:n,sendungsnr:"",zugestellt:""}),sub=n==="fertig"?"Ihr Gerät ist fertig – Abholung oder Post?":"Ihr Gerät ist jetzt in Reparatur";window.__bfMail(o.id,to,sub,statusMessageSie(x,statusUrl(o.statusToken)),function(){notifyStatusMailServer(o,n)},function(){bfLogSentId(o.id,"status_"+n,"mail")})}function setRepStatus(e,n){const t=load(ORDERS_KEY,[]),i=t.find(l=>l.id===e);!i||!REP_LABELS[n]||(!i.signedFile&&(n==="fertig"||n==="reparatur"&&(i.repStatus||"angenommen")==="angenommen")?alert("Bitte zuerst den unterschriebenen Garantieschein hochladen."):(i.statusToken||(i.statusToken=newStatusToken()),((i.repStatus||"angenommen")!==n||!i.statusUpdatedAt)&&((i.repStatus||"angenommen")!==n&&(logActivity("\u{1F4F1}","den Reparaturstatus von "+i.vorname+" "+i.nachname+" auf \u201E"+REP_LABELS[n]+"\u201C gesetzt"),window.__bfN=1),i.repStatus=n,i.statusUpdatedAt=Date.now(),i.updatedBy=currentUser(),i.updatedAt=Date.now(),save(ORDERS_KEY,t)),publishStatus(i),renderOrders(),window.__bfN&&(window.__bfN=0,notifyStatusMail(i,n))))}function resetWish(e){const n=load(ORDERS_KEY,[]),t=n.find(i=>i.id===e);t&&(delete t.wunsch,t.updatedBy=currentUser(),t.updatedAt=Date.now(),save(ORDERS_KEY,n),fbReady&&t.statusToken&&fbDb.collection(STATUS_COLLECTION).doc(t.statusToken).set({wunsch:firebase.firestore.FieldValue.delete()},{merge:!0}).catch(i=>{console.warn("Auswahl konnte nicht zur\xFCckgesetzt werden:",i),alert("Zur\xFCcksetzen hat nicht geklappt. Bitte Internetverbindung pr\xFCfen und nochmals versuchen.")}),logActivity("\u21A9\uFE0F","die Auswahl (Abholung/Post) von "+t.vorname+" "+t.nachname+" zur\xFCckgesetzt"),renderOrders())}function markDelivered(e){const n=load(ORDERS_KEY,[]),t=n.find(i=>i.id===e);!t||!t.sendungsnr||(t.zugestellt=Date.now(),t.statusUpdatedAt=Date.now(),t.updatedBy=currentUser(),t.updatedAt=Date.now(),save(ORDERS_KEY,n),publishStatus(t),logActivity("\u{1F4EC}","das Paket von "+t.vorname+" "+t.nachname+" als angekommen markiert"),renderOrders(),openStatusModal(e,"delivered"))}function undoDelivered(e){const n=load(ORDERS_KEY,[]),t=n.find(i=>i.id===e);t&&(delete t.zugestellt,t.statusUpdatedAt=Date.now(),t.updatedBy=currentUser(),t.updatedAt=Date.now(),save(ORDERS_KEY,n),publishStatus(t),logActivity("\u21A9\uFE0F","die Zustellung von "+t.vorname+" "+t.nachname+" zur\xFCckgenommen"),renderOrders())}function aiConfirmSent(e){if(!e)return!1;if(e.bestaetigtGesendet)return!0;if(!e.fromAiOrder)return!1;const q=load(AI_ORDERS_KEY,[]).find(x=>x&&x.id===e.fromAiOrder);return!!q&&(!!q.mailGesendet||!q.nr)}function repBoxHtml(e){const n=e.repStatus||"angenommen",t=e.wunsch,i=Object.entries(REP_LABELS).map(([m,g])=>n==="fertig"&&m!=="fertig"?`<button type="button" class="rep-step" data-rep-back="${esc(e.id)}|${m}">${g}</button>`:`<button type="button" class="rep-step view-only${n===m?" on":""}${n===m&&m==="fertig"?" done":""}" tabindex="-1" aria-disabled="true">${g}</button>`).join("");let l="";e.sendungsnr?l=`<div class="rep-info">\u{1F4E6} Versendet \xB7 Sendungsnr. <b>${esc(e.sendungsnr)}</b></div>`+(e.zugestellt?`<div class="rep-info">\u{1F4EC} <b>Paket ist angekommen</b> \xB7 ${esc(fmtTime(e.zugestellt))}</div>`:""):t&&t.art==="post"?l=`<div class="rep-info">\u{1F4E6} <b>Kunde w\xFCnscht Versand per Post</b><br>${esc(t.name)}<br>${esc(t.strasse)}<br>${esc(t.plz)} ${esc(t.ort)}${t.land&&t.land!=="Schweiz"?"<br>"+esc(t.land):""}</div>`:t&&t.art==="abholen"&&(l='<div class="rep-info">\u{1F3EC} <b>Kunde holt das Ger\xE4t bei BlueFix ab</b></div>'),t&&(t.changes||0)>=1&&(l+='<div class="rep-info">\u{1F512} Kunde hat seine Auswahl schon ge\xE4ndert \u2013 weitere \xC4nderungen sind gesperrt.</div>'),e.teile&&e.teile.at&&(l+=`<div class="rep-info">\u{1F529} <b>Ersatzteile gemeldet</b> \xB7 ${esc(fmtTime(e.teile.at))}${e.teile.text?'<br><span style="opacity:.8;">'+esc(e.teile.text)+"</span>":""}${e.teile.eta?'<br><span style="opacity:.8;">\u{1F4C5} Ankunft: '+esc(ptFmtDate(e.teile.eta))+"</span>":""}${e.teile.fotoCount>1?'<br><span style="opacity:.8;">\u{1F4F7} '+e.teile.fotoCount+" Fotos</span>":""}<br>${e.teile.bestaetigtAt?"\u2705 <b>Kunde hat best\xE4tigt</b> \xB7 "+esc(fmtTime(e.teile.bestaetigtAt)):"\u23F3 Kunde hat noch nicht best\xE4tigt"}</div>`);const s=aiConfirmSent(e),a=!!(e.teile&&e.teile.at&&e.teile.gesendet!==false),c=!!e.statusLinkSent,d=n==="angenommen"&&!(s&&e.signedFile),o=n==="angenommen"&&!(s&&a),u=n==="angenommen"&&!(s&&a&&c&&e.signedFile),r=s&&a&&c?"Bitte zuerst den unterschriebenen Garantieschein hochladen.":s?a?"Bitte zuerst den Status-Link an den Kunden schicken.":"Bitte zuerst \xABErsatzteil bestellt\xBB an den Kunden melden.":"Bitte zuerst die Best\xE4tigung an den Kunden senden.";return`<div class="rep-box">
     <div class="order-section-title">\u{1F4F1} Status f\xFCr den Kunden</div>
     <div class="rep-steps">${i}</div>
     ${l}
@@ -2397,8 +2397,8 @@ async function notifyStatusMail(o,n){if(!o||n!=="reparatur"&&n!=="fertig")return
     <div class="rep-actions">
       ${s?"":`<button class="btn btn-primary btn-sm" type="button" data-order-confirm="${esc(e.id)}">\u2709\uFE0F Best\xE4tigung senden</button>`}
       ${s&&!e.signedFile&&!e.gsLinkAt&&n==="angenommen"?`<button class="btn btn-primary btn-sm" type="button" data-order-confirm="${esc(e.id)}">\u270D\uFE0F Garantieschein-Link senden</button>`:""}
-      ${a&&!e.teilDaAt&&n==="angenommen"?`<button class="btn btn-primary btn-sm" type="button" data-teil-da="${esc(e.id)}">\u{1F4E6} Ersatzteil angekommen</button>`:""}
-      ${n!=="angenommen"||e.statusLinkSent?"":`<button class="btn btn-ghost btn-sm${o?" is-locked":""}" type="button" data-status-link="${esc(e.id)}"${o?' data-lock-msg="Zuerst das Ersatzteil bestellen und als angekommen markieren."':""}>\u{1F4E9} Ger\xE4t angenommen senden</button>`}
+      
+      ${n!=="angenommen"||e.statusLinkSent?"":`<button class="btn btn-ghost btn-sm${o?" is-locked":""}" type="button" data-status-link="${esc(e.id)}"${o?' data-lock-msg="Zuerst das Ersatzteil bestellen."':""}>\u{1F4E9} Ger\xE4t angenommen senden</button>`}
       ${a?"":`<button class="btn btn-ghost btn-sm${d?" is-locked":""}" type="button" data-parts="${esc(e.id)}"${d?' data-lock-msg="Der Kunde muss zuerst den Garantieschein unterschrieben hochladen."':""}>\u{1F529} Ersatzteil bestellt</button>`}
       ${t&&(t.changes||0)>=1&&!e.sendungsnr?`<button class="btn btn-ghost btn-sm" type="button" data-wish-reset="${esc(e.id)}">\u21A9\uFE0F Auswahl zur\xFCcksetzen</button>`:""}
       ${n==="angenommen"?`<button class="btn btn-primary btn-sm${u?" is-locked":""}" type="button" data-start-repair="${esc(e.id)}" aria-disabled="${u?"true":"false"}"${u?' data-lock-msg="'+r+'"':""}>\u{1F6E0}\uFE0F In Reparatur</button>`:n==="fertig"?"":`<button class="btn btn-primary btn-sm" type="button" data-device-done="${esc(e.id)}">\u2705 Ger\xE4t ist fertig</button>`}
@@ -2415,7 +2415,7 @@ if(e.sendungsnr&&e.zugestellt)m=cap(g)+(du?" ist bei dir angekommen 📦✅\n\nD
 else if(e.sendungsnr)m=cap(g)+(du?" ist unterwegs zu dir 🚚":" ist unterwegs zu Ihnen 🚚")+"\n\nSendungsnummer: "+e.sendungsnr+"\nSendung verfolgen:\n"+trackUrl(e.sendungsnr);
 else if(st==="fertig")m=du?"gute Nachrichten: "+g+" ist fertig repariert ✅\n\nDu kannst es bei uns an der Weierbuckstrasse 1, 8213 Neunkirch abholen. Melde dich bitte kurz, wann du vorbeikommst. Auf Wunsch schicken wir es dir per Post.":"gute Nachrichten: "+g+" ist fertig repariert ✅\n\nSie können es bei uns an der Weierbuckstrasse 1, 8213 Neunkirch abholen. 𝗪𝗶𝗰𝗵𝘁𝗶𝗴: Bitte entscheiden Sie auf der Status-Seite (Link unten), ob Sie das Gerät abholen oder per Post erhalten möchten.";
 else if(st==="reparatur")m=cap(g)+(du?" ist jetzt bei uns in Reparatur 🛠️\n\nSobald alles fertig ist, melden wir uns bei dir.":" befindet sich jetzt bei uns in Reparatur 🛠️\n\nSobald alles fertig ist, melden wir uns bei Ihnen.");
-else m=(du?"vielen Dank für deinen Auftrag. Wir haben "+g+" angenommen.\n\n𝗪𝗶𝗰𝗵𝘁𝗶𝗴: Bitte unterschreibe deinen Garantieschein. Du kannst ihn bei uns vorbeibringen oder als PDF (Foto oder Scan) an uns zurückschicken.":"vielen Dank für Ihren Auftrag. Wir haben "+g+" angenommen.\n\n𝗪𝗶𝗰𝗵𝘁𝗶𝗴: Bitte unterschreiben Sie Ihren Garantieschein. Sie können ihn bei uns vorbeibringen oder als PDF (Foto oder Scan) an uns zurückschicken.");
+else m=(du?"vielen Dank für deinen Auftrag. Wir haben "+g+" angenommen.":"vielen Dank für Ihren Auftrag. Wir haben "+g+" angenommen.");
 if(!du)m=cap(m);return hi+m+d+link+ask}
 function statusMessage(e,n){return "Guten Tag"+([e.vorname,e.nachname].filter(Boolean).map(x=>" "+x).join(""))+"\n\n"+bfStatusText(e,n,false)+"\n\nFreundliche Grüsse\nIhr BlueFix-Team"}
 function statusMessageSie(e,n){return bfStatusText(e,n,false)}
@@ -2541,7 +2541,7 @@ function sendParts(e){
   const n=load(ORDERS_KEY,[]).find(u=>u.id===statusModalOrderId);if(!n)return;
   if(!fbReady||!fbDb){alert("Keine Verbindung zum Server. Bitte Internet prüfen und nochmals versuchen.");return}
   const t=document.getElementById("ptText").value.trim(),eta=document.getElementById("ptEta").value;
-  if(!t&&!partsPhotos.length&&!eta){alert("Bitte einen Text eingeben, ein Datum wählen oder ein Foto hinzufügen.");return}
+  if(!eta){alert("Bitte zuerst ein Datum wählen, wann das Ersatzteil ankommt.");return}
   const i=document.getElementById("ptPhone").value.trim(),l=document.getElementById("ptMail").value.trim(),s=normPhone(i);
   if((e==="wa"||e==="sms")&&!s){alert("Bitte eine gültige Handynummer eingeben, z.B. 079 123 45 67.");return}
   if(e==="mail"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(l)){alert("Bitte eine gültige E-Mail-Adresse eingeben.");return}
@@ -2668,8 +2668,8 @@ function text(o,du){
   var ref=(o.modell?" für dein "+o.modell:"")+(o.nr?" (Auftrag "+o.nr+")":"");
   if(!du)ref=(o.modell?" für Ihr "+o.modell:"")+(o.nr?" (Auftrag "+o.nr+")":"");
   return du
-   ?hi+"\n\nkleine Erinnerung: Dein Garantieschein"+ref+" ist noch nicht unterschrieben bei uns eingegangen. Du kannst ihn bei uns vorbeibringen oder als PDF (Foto oder Scan) an uns zur\u00FCckschicken.\n\nDanke dir!"
-   :hi+"\n\nfreundliche Erinnerung: Ihr Garantieschein"+ref+" ist noch nicht unterschrieben bei uns eingegangen. Sie k\u00F6nnen ihn bei uns vorbeibringen oder als PDF (Foto oder Scan) an uns zur\u00FCckschicken.\n\nVielen Dank!";
+   ?hi+"\n\nkleine Erinnerung: Dein Garantieschein"+ref+" ist noch nicht unterschrieben bei uns eingegangen. Du kannst ihn online unterschreiben oder bei uns vorbeibringen.\n\nDanke dir!"
+   :hi+"\n\nfreundliche Erinnerung: Ihr Garantieschein"+ref+" ist noch nicht unterschrieben bei uns eingegangen. Sie k\u00F6nnen ihn online unterschreiben oder bei uns vorbeibringen.\n\nVielen Dank!";
 }
 function refresh(force){var o=order();if(!o)return;if(edited&&!force)return;edited=false;$("srMsg").value=text(o,$("srForm").value==="du")}
 function open(id){
@@ -2682,10 +2682,9 @@ function open(id){
    '<div class="field"><label>Anrede</label><select id="srForm" class="status-select"><option value="sie">Sie (formell)</option></select></div>'+
    '<div class="field"><label>Nachricht (du kannst den Text anpassen)</label><textarea id="srMsg" rows="7"></textarea></div>'+
    '<div style="display:flex;flex-direction:column;gap:8px">'+
-   '<button class="btn btn-primary" type="button" data-sr="mail">\u2709\uFE0F Per E-Mail senden (mit Garantie-PDF)</button>'+
+   '<button class="btn btn-primary" type="button" data-sr="mail">\u2709\uFE0F Per E-Mail senden</button>'+
    '<button class="btn btn-ghost" type="button" data-sr="wa">WhatsApp Business</button>'+
-   '<button class="btn btn-ghost" type="button" data-sr="sms">WhatsApp Business</button></div>'+
-   '<p class="card-sub" style="font-size:12.5px;margin-top:10px">Bei der E-Mail h\u00E4ngt BlueFix den Garantieschein als PDF zum Ausdrucken und Unterschreiben an.</p>';
+   '<button class="btn btn-ghost" type="button" data-sr="sms">WhatsApp Business</button></div>';
   $("srForm").addEventListener("change",function(){refresh(true)});
   $("srMsg").addEventListener("input",function(){edited=true});
   refresh(true);$("statusModal").classList.add("show");
@@ -2707,7 +2706,7 @@ async function send(ch){
     if(typeof window.__bfSendGarantie!=="function"){alert("Versand nicht bereit. Bitte Seite neu laden.");return}
     var btn=document.querySelector('[data-sr="mail"]'),old=btn.textContent;busy=true;btn.disabled=true;btn.textContent="Wird gesendet\u2026";
     try{
-      var res=await window.__bfSendGarantie(cur,ml,"Erinnerung: Bitte Garantieschein unterschreiben",msg+"\n\nAUFTRAG\n──────────────────────────"+bfDetails(o).replace("\n\n","\n")+"\n\nIm Anhang finden Sie den Garantieschein erneut als PDF.\n\n"+(du?"Bei Fragen erreichst du uns unter 076 706 90 27 oder per Antwort auf diese E-Mail.":"Bei Fragen erreichen Sie uns unter 076 706 90 27 oder per Antwort auf diese E-Mail."));
+      var res=await window.__bfSendGarantie(cur,ml,"Erinnerung: Bitte Garantieschein unterschreiben",msg+"\n\nAUFTRAG\n──────────────────────────"+bfDetails(o).replace("\n\n","\n")+""+(o.statusToken?"\n\nHier unterschreiben: https://blue-fix.ch/unterschrift.html?t="+o.statusToken:"")+"\n\n"+(du?"Bei Fragen erreichst du uns unter 076 706 90 27 oder per Antwort auf diese E-Mail.":"Bei Fragen erreichen Sie uns unter 076 706 90 27 oder per Antwort auf diese E-Mail."));
       if(res&&res.already){bfToast("\u2139\uFE0F Bereits gesendet");return}
       record("E-Mail");bfToast("\u2705 Erinnerung gesendet");$("statusModal").classList.remove("show");
     }catch(err){bfToast("\u26A0\uFE0F E-Mail-Versand fehlgeschlagen: "+String((err&&err.message)||err).slice(0,140),true)}
@@ -3425,13 +3424,6 @@ document.addEventListener("focusin",function(e){
     if(!fbReady || !fbDb) throw new Error("Keine Verbindung zum Server");
     var o = load(ORDERS_KEY, []).find(function(x){ return x.id === orderId; });
     if(!o) throw new Error("Auftrag nicht gefunden");
-    window.__wantWarrantyBlob = true;
-    try{ generateWarrantyPDF(o); }catch(e){ console.warn(e); }
-    var blob = window.__wantWarrantyBlob; window.__wantWarrantyBlob = false;
-    if(!blob || blob === true) throw new Error("PDF konnte nicht erstellt werden");
-    if(blob.size > 3 * 1024 * 1024) throw new Error("PDF ist zu gross (max. 3 MB)");
-    var b64 = await blobToB64(blob);
-
     var all = load(ORDERS_KEY, []), d = all.find(function(x){ return x.id === orderId; });
     if(!d) throw new Error("Auftrag nicht gefunden");
     d.email = to;
@@ -3440,8 +3432,7 @@ document.addEventListener("focusin",function(e){
     await publishStatus(d);
 
     var r = await notifyFetch({ method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({
-      token: d.statusToken, kind: "garantie", subject: subject, text: text,
-      filename: "Garantieschein " + (d.nr || "") + ".pdf", pdf: b64
+      token: d.statusToken, kind: "garantie", subject: subject, text: text, ohneAnhang: true
     }) }, "/api/send-document");
     var raw = await r.text(), j = {};
     try{ j = JSON.parse(raw); }catch(e){}
@@ -3453,7 +3444,7 @@ document.addEventListener("focusin",function(e){
       d.garantieGesendet = { at: Date.now(), kanal: "mail", von: currentUser() };
       try{ bfLogSent(d, "garantie", "mail"); }catch(e){}
       save(ORDERS_KEY, all);
-      try{ logActivity("\u2709\uFE0F", "den Garantieschein (zum Unterschreiben) an " + d.vorname + " " + d.nachname + " per E-Mail geschickt"); }catch(e){}
+      try{ logActivity("\u2709\uFE0F", "eine E-Mail an " + d.vorname + " " + d.nachname + " per E-Mail geschickt"); }catch(e){}
       try{ renderOrders(); }catch(e){}
     }
     return j;
@@ -3509,16 +3500,16 @@ document.addEventListener("focusin",function(e){
       if(mail !== (t.email || "")){ t.email = mail; ch = true; }
       if(ch){ t.updatedBy = currentUser(); t.updatedAt = Date.now(); save(ORDERS_KEY, all); publishStatus(t); try{ renderOrders(); }catch(e){} }
       var link = statusUrl(t.statusToken);
-      var msg = statusMessageSie(t, link); msg += "\n\nIm Anhang finden Sie Ihren Garantieschein (PDF)." + (msg.indexOf("Garantieschein") < 0 ? "\n" + T.signNote(false) : "");
+      var msg = statusMessageSie(t, link); 
       var det = bfDetails(t); if(det) msg = msg.replace(det, "\n\nAUFTRAG\n──────────────────────────\n" + det.trim());
       var body = buildMailBody(t, msg).replace(MAIL_SIGNATURE, "");
       bfToast("Wird gesendet\u2026");
-      var res = await sendGarantie(orderId, mail, "Ger\u00E4t angenommen: Ihr Garantieschein von BlueFix", body);
+      var res = await sendGarantie(orderId, mail, "BlueFix: Ger\u00E4t angenommen", body);
       if(res && res.already){ bfToast("\u2139\uFE0F Noch nicht gesendet: bitte 20 Sekunden warten und nochmals senden", true); return; }
       var all2 = load(ORDERS_KEY, []), t2 = all2.find(function(x){ return x.id === orderId; });
       if(t2 && !t2.statusLinkSent){ t2.statusLinkSent = Date.now(); t2.updatedBy = currentUser(); t2.updatedAt = Date.now(); save(ORDERS_KEY, all2); publishStatus(t2); try{ renderOrders(); }catch(e){} }
       try{ bfLogSentId(orderId, "link", "mail"); }catch(e){}
-      bfToast("\u2705 Garantieschein gesendet");
+      bfToast("\u2705 E-Mail gesendet");
       document.getElementById("statusModal").classList.remove("show");
     }catch(err){
       console.warn("Ger\u00E4t-angenommen-Mail fehlgeschlagen:", err);
@@ -3558,8 +3549,6 @@ document.addEventListener("focusin",function(e){
     }
     var res = origSend.apply(this, arguments);
     if(!normPhone(phone)) return res; /* ungueltige Nummer: die App hat schon gewarnt */
-    if(okMail) autoGarantie(oid, mail);
-    else bfToast("\u26A0\uFE0F Garantieschein: keine E-Mail-Adresse", true);
     return res;
   };
 })();
@@ -5037,8 +5026,8 @@ window.bfSendSigned=async function(id,file,versuch){
     var b64=await new Promise(function(ok,no){var rd=new FileReader();rd.onload=function(){ok(String(rd.result).split(",")[1])};rd.onerror=no;rd.readAsDataURL(blob)});
     o=ensureStatus(id);await publishStatus(o);
     var name=[o.vorname,o.nachname].filter(Boolean).join(" ");
-    var text="Guten Tag "+name+",\n\nvielen Dank für Ihre Unterschrift. Im Anhang finden Sie Ihren unterschriebenen Garantieschein (PDF). Bitte bewahren Sie ihn gut auf.\n\nBei Fragen erreichen Sie uns unter 076 706 90 27 oder per Antwort auf diese E-Mail.";
-    var res=await notifyFetch({method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token:o.statusToken,kind:"garantie",subject:"Ihr unterschriebener Garantieschein von BlueFix",text:text,filename:"Garantieschein unterschrieben "+(o.nr||"")+".pdf",pdf:b64})},"/api/send-document");
+    var text="Guten Tag "+name+",\n\nvielen Dank für Ihre Unterschrift. Ihr unterschriebener Garantieschein ist bei uns eingegangen.\n\nBei Fragen erreichen Sie uns unter 076 706 90 27 oder per Antwort auf diese E-Mail.";
+    var res=await notifyFetch({method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token:o.statusToken,kind:"garantie",subject:"Ihr unterschriebener Garantieschein von BlueFix",text:text,ohneAnhang:true})},"/api/send-document");
     var j={};try{j=JSON.parse(await res.text())}catch(e){}
     if(j.ok&&j.skipped==="gerade erst gesendet"){
       if(versuch<5){window.bfSignedRetry[id]=setTimeout(function(){window.bfSendSigned(id,file,versuch+1)},120000);bfToast("\u2139\uFE0F Wird in 2 Minuten automatisch gesendet, App offen lassen",true)}
@@ -5163,7 +5152,6 @@ renderOrders=function(){render0();
     })
   })
 };
-document.getElementById("ordersList").addEventListener("click",e=>{const b=e.target.closest("[data-teil-da]");b&&patch(b.dataset.teilDa,{teilDaAt:Date.now()})});
 })();
 </script>
 </body>
